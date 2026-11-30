@@ -400,7 +400,9 @@ class GamepadShortcuts:
             if len(held) < 2:
                 return   # every combo has at least two buttons: no need to read the config
             for name, combo in VOLUME_COMBOS.items():
-                if event.name in combo and combo <= held:
+                # Only the arrow itself changes the volume: pressing Start or Select
+                # while an arrow is (or is thought to be) held must not.
+                if event.name == name and combo <= held:
                     direction = 1 if name == "up" else -1
                     self.shortcuts.volume(direction)
                     self.repeat = (event.device, direction, combo, self.clock() + REPEAT_DELAY)

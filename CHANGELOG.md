@@ -4,6 +4,7 @@ The project is in beta: every `0.x` version is a pre-release, and the configurat
 
 ## Unreleased
 
+- **Fixed: Start + Select could change the volume** (for example pressing Select again with the shortcuts on screen). Only pressing ↑ or ↓ while holding Start + Select changes it now.
 - **HDR stays on** when the launcher switches the screen to an app's resolution and back (it used to turn GNOME's HDR off).
 - **Fixed: the selected tile's glow flickered on 4K screens** with NVIDIA drivers. The glows no longer move (selecting, pressing or opening an app); only the tile's size and the "Opening" text are animated.
 - **Fixed: the gamepad was blocked when the TV renamed its inputs** (for example "PC" became "HDMI 3" after a new graphics card): the launcher thought the TV was on another input. An HTPC input the TV no longer lists is now ignored, and the launcher learns the new name the next time it switches the TV to the other input.

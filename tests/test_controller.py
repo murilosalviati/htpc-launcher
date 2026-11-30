@@ -303,8 +303,8 @@ check("display: apps.json keys pick the closest mode",
 check("display: the default is the mode GNOME saved", disp.default_mode().id == "2560x1440@59.951")
 disp.apply(pick_mode(dmodes, "3840x2160@30"))
 method, config = fakes.mutter["applied"][-1]
-check("display: applied 'temporary' (no confirmation, not saved), same layout and scale",
-      method == 1 and config == [(0, 0, 1.0, 0, True, [("HDMI-2", "3840x2160@30.000", {})])]
+check("display: applied 'temporary' (no confirmation, not saved), same layout, scale and color mode",
+      method == 1 and config == [(0, 0, 1.0, 0, True, [("HDMI-2", "3840x2160@30.000", {"color-mode": ("u", 0)})])]
       and [m.key() for m in disp.modes() if m.current] == ["3840x2160@30"])
 check("display: nothing saved: the monitor's preferred mode",
       ldisplay.MutterDisplay(monitors_xml="/nonexistent").default_mode().id == "3840x2160@30.000")
@@ -552,6 +552,11 @@ check("Start + Select + Down lowers it", vol[-1] == -1)
 ev3("start", 0); ev3("select", 0)
 ev3("up", 1); ev3("up", 0)
 check("the arrow alone does nothing", vol[-1] == -1 and len(vol) == 4)
+ev3("up", 1); ev3("start", 1); ev3("select", 1)
+check("Start + Select pressed while an arrow is held: no volume (only the arrow changes it)", len(vol) == 4)
+ev3("select", 0); ev3("select", 1)
+check("...and pressing Select again doesn't either", len(vol) == 4)
+ev3("up", 0); ev3("start", 0); ev3("select", 0)
 check("a custom combo can't be just Start + Select (it would fire on the way to the volume)",
       sc.combo_problem({"start", "select"}, {"guide", "l1", "r1"}) == "volume")
 
