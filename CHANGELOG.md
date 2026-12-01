@@ -4,6 +4,7 @@ The project is in beta: every `0.x` version is a pre-release, and the configurat
 
 ## Unreleased
 
+- **RetroArch's recent games above its icon,** like Steam's: newest first, with the box art RetroArch downloaded (Online Updater → Playlist Thumbnails Updater) and, when its runtime log is on, when you last played and for how long. Opening one starts it directly with its core.
 - **Fixed: Start + Select could change the volume** (for example pressing Select again with the shortcuts on screen). Only pressing ↑ or ↓ while holding Start + Select changes it now.
 - **HDR stays on** when the launcher switches the screen to an app's resolution and back (it used to turn GNOME's HDR off).
 - **Fixed: the selected tile's glow flickered on 4K screens** with NVIDIA drivers. The glows no longer move (selecting, pressing or opening an app); only the tile's size and the "Opening" text are animated.

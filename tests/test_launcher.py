@@ -1859,12 +1859,57 @@ def m3():
 
 
 @step(300)
+def m3r():
+    l = L()
+    ra = pathlib.Path(tempfile.mkdtemp())
+    config = ra / ".var/app/org.libretro.RetroArch/config/retroarch"
+    (config / "playlists/builtin").mkdir(parents=True)
+    (config / "retroarch.cfg").write_text('video_driver = "glcore"\n')
+    (config / "playlists/builtin/content_history.lpl").write_text(json.dumps({"items": [
+        {"path": "/roms/smw.sfc", "label": "Super Mario World", "core_path": "/cores/snes9x_libretro.so",
+         "core_name": "Snes9x", "db_name": "Nintendo - Super Nintendo Entertainment System.lpl"},
+        {"path": "/roms/sonic.md", "label": "", "core_path": "DETECT", "db_name": ""}]}))
+    boxart = config / "thumbnails/Nintendo - Super Nintendo Entertainment System/Named_Boxarts"
+    boxart.mkdir(parents=True)
+    (boxart / "Super Mario World.png").write_bytes(png((40, 160, 90)))
+    l.retroarch_home_dir = str(ra)
+    state["apps_before_retro"] = [dict(a) for a in l.cfg["apps"]]
+    l.cfg["apps"].append({"id": "org.libretro.RetroArch", "name": "RetroArch",
+                          "launch": ["flatpak", "run", "org.libretro.RetroArch", "--fullscreen"]})
+    l.build_grid()
+    next(t for t in l.tiles if t.app["id"] == "org.libretro.RetroArch").grab_focus()
+    l.update_media(force=True)
+
+
+@step(500)
+def m3s():
+    l = L()
+    check("RetroArch in focus: its recent games, newest first",
+          [b.tab for b in l.tab_row] == ["retro"] and l.media_note.get_label() == l.t("retro_note")
+          and [c.item["title"] for c in l.recent_cards] == ["Super Mario World", "sonic"])
+    check("the box art RetroArch downloaded is the picture", l.recent_cards[0].picture.get_paintable() is not None)
+    spawned = []
+    real = l._spawn
+    l._spawn = lambda command: spawned.append(command) or True
+    l.recent_cards[0].grab_focus()
+    l.press()
+    l._spawn = real
+    check("a game starts in RetroArch with its core",
+          spawned == [["flatpak", "run", "org.libretro.RetroArch", "--fullscreen", "-L", "/cores/snes9x_libretro.so",
+                       "/roms/smw.sfc"]])
+    l.cfg["apps"] = state.pop("apps_before_retro")
+    l.build_grid()
+    l.tiles[0].grab_focus()
+
+
+@step(300)
 def m4():
     l = L()
     screenshot(l.win, "36-films-page-1")
     l.cfg.pop("jellyfin", None)
     l.cfg.pop("tmdb", None)
     l.steam_home_dir = tempfile.mkdtemp()
+    l.retroarch_home_dir = tempfile.mkdtemp()
     l.update_media(force=True)
     check("nothing set up: no tabs", not l.recent_section.get_visible() and l.tab_row == [])
     l.save_config()

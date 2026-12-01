@@ -7,6 +7,7 @@
         library (without a TMDB key: what was added lately);
       - Series and Films: what was added lately to Jellyfin;
       - Games: the Steam games played most recently.
+      - Retro: the games played most recently in RetroArch.
     A film or series opens the Jellyfin app; a game starts through Steam (or,
     when it is only streamed from another computer, opens its Steam page).
   * "Home" (below the apps, scrolled into view by going down): lights,
@@ -23,12 +24,12 @@ import time
 
 from gi.repository import Gdk, GLib, Gtk, Pango
 
-from htpc import home_assistant, jellyfin, steam, tmdb
+from htpc import home_assistant, jellyfin, retroarch, steam, tmdb
 from background import in_background
 
-TABS = ("explore", "resume", "series", "movies", "games")
+TABS = ("explore", "resume", "series", "movies", "games", "retro")
 PAGE_SIZE = 5              # cards a page: one wide and four posters; RB / LB turn the page
-TAB_EVERY = {"resume": 2 * 60, "explore": 60 * 60, "series": 10 * 60, "movies": 10 * 60, "games": 60}   # seconds
+TAB_EVERY = {"resume": 2 * 60, "explore": 60 * 60, "series": 10 * 60, "movies": 10 * 60, "games": 60, "retro": 60}   # seconds
 HOUSE_EVERY = 5            # seconds between light/switch state updates
 HOUSE_COLUMNS = 6
 DEVICE_WIDTH = 240         # px of a light's card when shown by room
@@ -350,18 +351,24 @@ class HomeMixin:
     def steam_home(self):
         return getattr(self, "steam_home_dir", None)
 
+    def retroarch_home(self):
+        return getattr(self, "retroarch_home_dir", None)
+
     def context_tabs(self, context):
-        """The tabs of the app in focus: Jellyfin's films and series, or Steam's games."""
+        """The tabs of the app in focus: Jellyfin's films and series, Steam's games
+        or RetroArch's."""
         if context == "jellyfin" and jellyfin.ready(self.cfg):
             # "Continue watching" only while something is half watched.
             return ["explore"] + (["resume"] if self.media.get("resume") else []) + ["series", "movies"]
         if context == "steam" and steam.available(self.steam_home()):
             return ["games"]
+        if context == "retroarch" and retroarch.available(self.retroarch_home()):
+            return ["retro"]
         return []
 
     def fetchable_tabs(self):
         """Every row kept up to date, shown or not ("resume" is hidden while empty)."""
-        tabs = self.context_tabs("jellyfin") + self.context_tabs("steam")
+        tabs = self.context_tabs("jellyfin") + self.context_tabs("steam") + self.context_tabs("retroarch")
         return (["resume"] if jellyfin.ready(self.cfg) and "resume" not in tabs else []) + tabs
 
     def refresh_resume(self):
@@ -371,7 +378,7 @@ class HomeMixin:
 
     def media_ready(self):
         """Is there anything the row above the apps could show (for some app)?"""
-        return bool(self.context_tabs("jellyfin") or self.context_tabs("steam"))
+        return bool(self.context_tabs("jellyfin") or self.context_tabs("steam") or self.context_tabs("retroarch"))
 
     def available_tabs(self):
         return self.context_tabs(self.media_context)
@@ -379,7 +386,10 @@ class HomeMixin:
     @staticmethod
     def context_of(app):
         app_id = (app or {}).get("id", "").lower()
-        return "jellyfin" if "jellyfin" in app_id else "steam" if "steam" in app_id else None
+        for context in ("jellyfin", "steam", "retroarch"):
+            if context in app_id:
+                return context
+        return None
 
     def set_context(self, context):
         """The app in focus changed: show its row (nothing for apps without one)."""
@@ -423,6 +433,9 @@ class HomeMixin:
             job = lambda: jellyfin.latest(cfg, jf_get, types="Episode,Series")   # noqa: E731
         elif name == "movies":
             job = lambda: jellyfin.latest(cfg, jf_get, types="Movie")   # noqa: E731
+        elif name == "retro":
+            home = self.retroarch_home()
+            job = lambda: retroarch.recent_games(home)   # noqa: E731
         else:
             home, names = self.steam_home(), getattr(self, "steam_names", None)
             job = lambda: steam.recent_games(home, names=names)   # noqa: E731
@@ -494,6 +507,11 @@ class HomeMixin:
             self.recent_cards[min(index, len(self.recent_cards) - 1)].grab_focus()
 
     def _media_detail(self, item):
+        if item.get("source") == "retroarch":
+            when = self._played(item["last_played"]) if item.get("last_played") else ""
+            hours = round(item.get("minutes", 0) / 60)
+            return " · ".join(p for p in (when, self.t("played_hours", n=hours) if hours else "",
+                                          item.get("system") or item.get("core")) if p)
         if item["kind"] == "game":
             days = max(0, int((time.time() - item["last_played"]) // 86400))
             when = self.t("played_today") if days == 0 else self.t("played_yesterday") if days == 1 \
@@ -524,6 +542,11 @@ class HomeMixin:
             text = self.t("media_episode", season=item["season"], episode=item["episode"])
             return f"{text} · {item['episode_name']}" if item.get("episode_name") else text
         return item.get("episode_name") or ""
+
+    def _played(self, when):
+        days = max(0, int((time.time() - when) // 86400))
+        return self.t("played_today") if days == 0 else self.t("played_yesterday") if days == 1 \
+            else self.t("played_days", n=days)
 
     def _media_label(self, item):
         if item["kind"] == "game":
@@ -610,6 +633,14 @@ class HomeMixin:
         """A film or series opens the Jellyfin app (on its home screen); a game
         starts through Steam."""
         item = card.item
+        if item.get("source") == "retroarch":
+            tile = next((t for t in self.tiles if "retroarch" in t.app.get("id", "").lower()), None)
+            command = retroarch.run_command(tile.app if tile else None, item)
+            log("starting", item["title"], command)
+            if self._spawn(command) and tile is not None:
+                self.opening[tile.app["id"]] = time.monotonic()
+                tile.show_status(self.t("status_opening"), running=True, opening=True)
+            return
         if item["kind"] == "game":
             tile = next((t for t in self.tiles if "steam" in t.app.get("id", "").lower()), None)
             command = steam.run_command(tile.app if tile else None, item["appid"], item.get("installed", True))
