@@ -29,6 +29,7 @@ Keyboard: arrows move, Enter selects, Esc goes back.
 """
 
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -75,7 +76,17 @@ from screensaver import ScreensaverMixin  # noqa: E402
 from settings import SettingsMixin  # noqa: E402
 
 CSS = HERE / "launcher.css"
+LIGHT_CSS = HERE / "launcher-light.css"
 ICONS = HERE / "icons"
+APPEARANCE_EVERY = 60   # seconds between checks of "auto" (day or night)
+# Our icons are drawn in light colors for the dark look; in the light one they
+# are recolored (a copy in the cache folder) so they show on a light background.
+LIGHT_ICON_COLORS = {
+    "#eef2f8": "#1f2937", "#cbd5e1": "#334155", "#dfe6f2": "#1e293b", "#e2e8f0": "#334155",
+    "#e0f2fe": "#0369a1", "#9aa6bd": "#64748b", "#0f1626": "#eef1f6", "#facc15": "#d97706",
+    "#4ade80": "#16a34a", "#f87171": "#dc2626", "#60a5fa": "#2563eb",
+}
+LIGHT_ICONS = {"on": False}
 LAUNCHER_ID = "htpc-launcher"
 OPENING_GRACE = 20   # seconds an app counts as "opening" and is not started again
 FULLSCREEN_FOR = 60  # seconds after starting an app during which its new windows go full screen
@@ -109,6 +120,13 @@ WEATHER_RETRY = 5 * 60    # ...or after a failed one
 
 def log(*args):
     print("[launcher]", *args, file=sys.stderr, flush=True)
+
+
+def _load_css(provider, css):
+    if hasattr(provider, "load_from_string"):  # GTK 4.12+
+        provider.load_from_string(css)
+    else:
+        provider.load_from_data(css, -1)
 
 
 class ZoomBin(Gtk.Widget):
@@ -338,7 +356,27 @@ def svg_icon(name):
     A file of the same name in the user's icons folder (~/.config/
     htpc-launcher/icons) replaces ours, for the user's own drawings."""
     own = paths.config_dir() / "icons" / name
-    return Gio.FileIcon.new(Gio.File.new_for_path(str(own if own.is_file() else ICONS / name)))
+    path = own if own.is_file() else ICONS / name
+    if LIGHT_ICONS["on"] and path.parent == ICONS:
+        path = _light_icon(path)
+    return Gio.FileIcon.new(Gio.File.new_for_path(str(path)))
+
+
+def _light_icon(path):
+    """The light look's copy of one of our icons (made once, again if ours changed)."""
+    out = paths.cache_dir() / "icons-light" / path.name
+    try:
+        if not out.is_file() or out.stat().st_mtime < path.stat().st_mtime:
+            text = path.read_text()
+            for dark, light in LIGHT_ICON_COLORS.items():
+                text = re.sub(re.escape(dark), light, text, flags=re.IGNORECASE)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            tmp = out.with_suffix(".tmp")
+            tmp.write_text(text)
+            tmp.replace(out)
+        return out
+    except OSError:
+        return path
 
 
 def gicon(ref):
@@ -457,6 +495,12 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
         self.theme_provider = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), self.theme_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        # Light (day) look: launcher-light.css over launcher.css, while it is on.
+        self.light_provider = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), self.light_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 3)
+        self.look = None
+        self.apply_appearance(rebuild=False)
         self.apply_theme(self.cfg.get("background", themes.DEFAULT_THEME))
 
         # Edge sizes follow the screen size: their own provider, above launcher.css.
@@ -515,6 +559,7 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
         self.start_screensaver_timer()
         GLib.timeout_add(500, self._check_screen_size)
         GLib.timeout_add_seconds(HOUSE_EVERY, self._home_tick)
+        GLib.timeout_add_seconds(APPEARANCE_EVERY, lambda: self.overlays or self.apply_appearance() or True)
         self.refresh_top_bar()
         self.update_weather()
         self.update_media(force=True)
@@ -665,11 +710,31 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
         if theme_id not in themes.THEMES:
             theme_id = themes.DEFAULT_THEME
         self.theme = theme_id
-        css = themes.css(theme_id)
-        if hasattr(self.theme_provider, "load_from_string"):  # GTK 4.12+
-            self.theme_provider.load_from_string(css)
-        else:
-            self.theme_provider.load_from_data(css, -1)
+        _load_css(self.theme_provider, themes.css(theme_id, light=self.look == "light"))
+
+    def appearance(self):
+        value = self.cfg.get("appearance", themes.DEFAULT_APPEARANCE)
+        return value if value in themes.APPEARANCES else themes.DEFAULT_APPEARANCE
+
+    def apply_appearance(self, rebuild=True):
+        """Light or dark, from the setting and, for "auto", the time of day (the
+        weather's sunrise and sunset when known). Redraws only on a change."""
+        forecast = getattr(getattr(self, "conditions", None), "forecast", None)
+        look = themes.resolve(self.appearance(), sunrise=getattr(forecast, "sunrise", ""),
+                              sunset=getattr(forecast, "sunset", ""))
+        if look == self.look:
+            return True
+        first = self.look is None
+        self.look = look
+        LIGHT_ICONS["on"] = look == "light"
+        _load_css(self.light_provider, LIGHT_CSS.read_text() if look == "light" else "")
+        if not first:
+            log("appearance:", look)
+            self.apply_theme(self.theme)
+            if rebuild:
+                self.build_ui()
+                self.refresh_top_bar()
+        return True
 
     # --- app grid ------------------------------------------------------------
 

@@ -4,6 +4,7 @@ The project is in beta: every `0.x` version is a pre-release, and the configurat
 
 ## Unreleased
 
+- **Day and night looks.** Settings → Appearance: Auto (light from sunrise to sunset, from the weather; 6:00 to 18:00 without it), Light or Dark. The light look has a pale background with dark text and icons; covers and the screensaver stay as they are.
 - **RetroArch's recent games above its icon,** like Steam's: newest first, with the box art RetroArch downloaded (Online Updater → Playlist Thumbnails Updater) and, when its runtime log is on, when you last played and for how long. Opening one starts it directly with its core.
 - **Fixed: Start + Select could change the volume** (for example pressing Select again with the shortcuts on screen). Only pressing ↑ or ↓ while holding Start + Select changes it now.
 - **HDR stays on** when the launcher switches the screen to an app's resolution and back (it used to turn GNOME's HDR off).

@@ -15,6 +15,7 @@ A gamepad-driven home screen for a living-room PC running Linux with GNOME on Wa
   - one tile per app, with a glow and press animations;
   - across the top: the clock, the date with the weather, each connected gamepad drawn by kind (Xbox, PlayStation or plain) with its battery under it, the network status, and the TV input, Settings and power buttons;
   - sizes that follow the screen, from 1080p to 4K.
+  - a light look by day and the dark one at night (or always one of them).
 - **Films, series and games above the apps (optional):** the row follows the app in focus.
   - **Jellyfin:** Explore (what's trending this week on TMDB that is in your library, new titles only), Continue (what you stopped halfway, with a progress bar and the time left), Series and Films (the newest on your server).
   - **Steam:** your recently played games, including the ones you stream with Remote Play. Opening Steam can also wake the PC the games stream from, through Home Assistant.

@@ -201,6 +201,7 @@ def weather_fetch(url):
 
 cfg = json.load(open(os.path.join(ROOT, "config", "apps.json")))
 cfg["language"] = "en"
+cfg["appearance"] = os.environ.get("PREVIEW_LOOK", "dark")   # Auto would follow the clock
 names = {"rocks.shy.VacuumTube": "video", "org.jellyfin.JellyfinDesktop": "media",
          "com.moonlight_stream.Moonlight": "stream", "com.valvesoftware.Steam": "games"}
 order = ["org.jellyfin.JellyfinDesktop", "rocks.shy.VacuumTube", "com.valvesoftware.Steam", "com.moonlight_stream.Moonlight"]

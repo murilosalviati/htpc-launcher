@@ -38,7 +38,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from htpc import __version__, home_assistant, jellyfin, shortcuts, tmdb, updates, weather  # noqa: E402
+from htpc import __version__, home_assistant, jellyfin, shortcuts, themes, tmdb, updates, weather  # noqa: E402
 from background import in_background  # noqa: E402
 
 
@@ -63,11 +63,12 @@ class SettingsMixin:
         box = self.dialog_box(self.t("settings"))
         box.add_css_class("editor")
         box.add_css_class("settings")
-        box.set_spacing(4)  # eleven rows plus the buttons fit a 1080p screen
+        box.set_spacing(4)  # twelve rows plus the buttons fit a 1080p screen
         box.add_css_class("settings-main")
         f = self.settings_fields = {
             "apps": self._field(self.t("settings_apps"), self._settings_apps, title_width=300),
             "background": self._field(self.t("background"), self.choose_background, title_width=300),
+            "appearance": self._field(self.t("settings_appearance"), self._next_appearance, title_width=300),
             "location": self._field(self.t("settings_location"), self._edit_location, title_width=300),
             "unit": self._field(self.t("settings_unit"), self._toggle_unit, title_width=300),
             "language": self._field(self.t("settings_language"), self._choose_language, title_width=300),
@@ -107,6 +108,7 @@ class SettingsMixin:
             return
         f["apps"].value.set_label(self.t("apps_value"))
         f["background"].value.set_label(self.t(f"theme_{self.theme}"))
+        f["appearance"].value.set_label(self.t(f"appearance_{self.appearance()}"))
         place = self.cfg.get("weather")
         f["location"].value.set_label(place["name"] if place else self.t("weather_off"))
         f["unit"].value.set_label(UNITS[self._unit()])
@@ -118,6 +120,16 @@ class SettingsMixin:
         f["jellyfin"].value.set_label(self._jf_summary())
         f["audio"].value.set_label(getattr(self, "audio_current", None) or self.t("audio_value"))
         f["shortcuts"].value.set_label(shortcuts.combo_label(shortcuts.combos(self.cfg)["home"]))
+
+    def _next_appearance(self):
+        """Ⓐ goes through Auto (light by day, dark at night), Light and Dark."""
+        choices = themes.APPEARANCES
+        self.cfg["appearance"] = choices[(choices.index(self.appearance()) + 1) % len(choices)]
+        self.save_config()
+        while self.overlays:
+            self.pop_overlay()
+        self.apply_appearance()
+        self.open_settings(focus="appearance")
 
     def _next_screensaver(self):
         """Ⓐ goes through Off, 2, 5, 10 and 30 minutes."""

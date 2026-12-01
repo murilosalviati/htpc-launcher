@@ -30,6 +30,7 @@ legacy = {"name": "nome", "launch": "abrir", "icon": "icone", "extra_ids": "outr
           "close_timeout": "espera_fechar", "pause_on_home": "pausar_ao_sair",
           "close_on_second_press": "fechar_em_dois_toques", "preferred_windows": "janelas_preferidas"}
 cfg.pop("language")
+cfg["appearance"] = "dark"   # Auto would follow the clock: the screenshots would change with the time of day
 for a in cfg["apps"]:
     a["launch"] = ["true"]        # harmless commands for the test
     if "on_resume" in a:
@@ -283,7 +284,7 @@ def e1():
     l.press()
     f = l.settings_fields
     check("the gear opens Settings with apps, background, location, temperature and language",
-          len(l.overlays) == 1 and list(f) == ["apps", "background", "location", "unit", "language", "notifications", "screensaver", "audio", "shortcuts", "home_assistant", "jellyfin"])
+          len(l.overlays) == 1 and list(f) == ["apps", "background", "appearance", "location", "unit", "language", "notifications", "screensaver", "audio", "shortcuts", "home_assistant", "jellyfin"])
     check("Settings shows the current values",
           f["background"].value.get_label() == "Meia-noite" and f["unit"].value.get_label() == "°C"
           and f["language"].value.get_label() == "Português (Brasil)"
@@ -1035,6 +1036,47 @@ def css1():
     css = open(os.path.join(ROOT, "launcher", "launcher.css")).read()
     check("the selected tile's glow is not animated (it flickered at 4K; endless, it kept the GPU busy)",
           "tile-glow" not in css)
+    errors.clear()
+    light = Gtk.CssProvider()
+    light.connect("parsing-error", lambda _p, section, error: errors.append(error.message))
+    light.load_from_path(os.path.join(ROOT, "launcher", "launcher-light.css"))
+    check("launcher-light.css has no syntax GTK rejects", errors == [])
+
+
+@step(300)
+def look1():
+    l = L()
+    while l.overlays:
+        l.pop_overlay()
+    saved = l.cfg.pop("appearance")
+    check("appearance: Auto unless chosen", l.appearance() == "auto")
+    l.cfg["appearance"] = saved
+    l.cfg["appearance"] = "light"
+    l.apply_appearance()
+    check("Light: the light stylesheet is loaded and our icons are recolored",
+          l.look == "light" and "window.htpc" in l.light_provider.to_string()
+          and "icons-light" in l.net_icon.get_gicon().get_file().get_path())
+    l.tiles[0].grab_focus()
+
+
+@step(300)
+def look2():
+    l = L()
+    screenshot(l.win, "05-light-look")
+    l.open_settings(focus="appearance")
+    check("Settings shows the appearance", l.settings_fields["appearance"].value.get_label() == l.t("appearance_light"))
+    l.settings_fields["appearance"].emit("clicked")
+    check("Ⓐ on it: Dark, and the dark look is back",
+          l.cfg["appearance"] == "dark" and l.look == "dark" and l.light_provider.to_string().strip() == ""
+          and "icons-light" not in l.net_icon.get_gicon().get_file().get_path())
+    l.settings_fields["appearance"].emit("clicked")
+    check("then Auto", l.cfg["appearance"] == "auto")
+    while l.overlays:
+        l.pop_overlay()
+    l.cfg["appearance"] = "dark"
+    l.apply_appearance()
+    l.save_config()
+    l.tiles[0].grab_focus()
 
 
 # ---------------- the launcher stops reading the gamepads behind an app ----------------

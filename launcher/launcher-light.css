@@ -1,0 +1,114 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   Copyright (C) 2026 Murilo Salviati */
+/* The light (daytime) look: loaded over launcher.css while it is on (Settings →
+   Appearance). Only colors change. Things drawn over pictures (the bands on the
+   film and game covers, the screensaver) stay dark, as they need to be. */
+
+window.htpc { color: #1a2233; }
+
+levelbar.pad-battery trough { background: rgba(15, 23, 42, 0.14); }
+levelbar.pad-battery.wired block.filled { background: rgba(15, 23, 42, 0.4); }
+levelbar.pad-battery block.filled { background: #16a34a; }
+levelbar.pad-battery.half block.filled { background: #ca8a04; }
+levelbar.pad-battery.low block.filled { background: #dc2626; }
+levelbar.pad-battery.charging block.filled { background: #2563eb; }
+
+.date, .weather-place { color: #556074; }
+.network label.limited { color: #b45309; }
+.network label.off { color: #dc2626; }
+.gamepad-count { color: #15803d; }
+
+button.footer-button { background: rgba(15, 23, 42, 0.06); color: #475266; }
+button.footer-button:focus { background: rgba(15, 23, 42, 0.12); border-color: #2563eb; color: #0f172a; }
+button.top-button { background: rgba(15, 23, 42, 0.07); color: #1a2233; }
+button.top-button:focus { background: rgba(15, 23, 42, 0.14); border-color: #2563eb; }
+.weather-dot { color: #8792a6; }
+
+.section-note, .media-empty { color: #5d687c; }
+button.tab { color: #5d687c; }
+button.tab.selected { color: #0f172a; background: rgba(15, 23, 42, 0.08); }
+button.tab:focus { border-color: #2563eb; color: #0f172a; }
+
+button.media-card { background: #d6dde8; }
+button.media-card:focus {
+  border-color: #2563eb;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28), 0 0 0 6px rgba(37, 99, 235, 0.22);
+}
+
+button.scene { background: rgba(15, 23, 42, 0.07); color: #1a2233; }
+button.scene:focus { background: rgba(15, 23, 42, 0.13); border-color: #2563eb; }
+
+button.device { background: rgba(255, 255, 255, 0.7); color: #334155; }
+button.device:focus { border-color: #2563eb; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22); }
+button.device.on { background: #fde8c2; color: #3b2400; }
+.device-badge { background: rgba(15, 23, 42, 0.08); }
+.device-area, .device-state { color: #5d687c; }
+button.device.on .device-state { color: #9a5b00; }
+.area-title { color: #475266; }
+.light-row-title { color: #556074; }
+button.light-choice.kelvin-warm { color: #b45309; }
+button.light-choice.kelvin-neutral { color: #78550f; }
+button.light-choice.kelvin-cool { color: #1d4ed8; }
+button.light-choice.selected,
+button.color-swatch.selected { box-shadow: inset 0 0 0 3px rgba(15, 23, 42, 0.8); }
+button.color-swatch:focus { border-color: #2563eb; }
+.brightness-value { color: #b45309; }
+
+button.tile { background: rgba(255, 255, 255, 0.62); color: #1a2233; }
+button.tile:focus {
+  background: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.25),
+              0 0 0 8px rgba(37, 99, 235, 0.2),
+              0 0 48px 10px rgba(37, 99, 235, 0.25);
+}
+button.tile.opening {
+  border-color: rgba(22, 163, 74, 0.85);
+  box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.22), 0 0 40px 8px rgba(22, 163, 74, 0.3);
+}
+.tile-status { color: #5d687c; }
+button.tile.running .tile-status { color: #15803d; }
+.hint { color: #6b7589; }
+
+.dialog-backdrop { background-color: rgba(15, 23, 42, 0.45); }
+.dialog { background-color: #f6f8fb; border-color: rgba(15, 23, 42, 0.1); }
+.dialog-text { color: #556074; }
+button.dialog-button { background: rgba(15, 23, 42, 0.07); color: #1a2233; }
+button.dialog-button:focus { background: rgba(15, 23, 42, 0.13); border-color: #2563eb; }
+button.dialog-button.danger:focus { background: rgba(220, 38, 38, 0.14); border-color: #dc2626; }
+
+.hint.editing { color: #2563eb; }
+button.tile.editing { border-color: rgba(37, 99, 235, 0.4); }
+button.tile.editing:focus { border-color: #2563eb; }
+button.tile.editing .tile-status { color: #2563eb; }
+button.tile-add { background: transparent; border-color: rgba(15, 23, 42, 0.22); }
+.tile-plus { color: #6b7589; }
+button.tile-add:focus .tile-plus { color: #0f172a; }
+
+button.field { background: rgba(15, 23, 42, 0.05); color: #1a2233; }
+button.field:focus { background: rgba(15, 23, 42, 0.11); border-color: #2563eb; }
+.field-title { color: #556074; }
+.field-arrow { color: #8792a6; }
+.error { color: #dc2626; }
+.record-live { color: #2563eb; }
+
+.keyboard-display { background: rgba(15, 23, 42, 0.08); }
+button.key { background: rgba(15, 23, 42, 0.07); color: #1a2233; }
+button.key:focus { background: rgba(15, 23, 42, 0.15); border-color: #2563eb; }
+button.key-ok { background: rgba(37, 99, 235, 0.18); }
+
+button.app-item, button.icon-item, button.swatch { background: rgba(15, 23, 42, 0.05); color: #1a2233; }
+button.app-item:focus, button.icon-item:focus, button.swatch:focus {
+  background: rgba(15, 23, 42, 0.12);
+  border-color: #2563eb;
+}
+.swatch-sample { border-color: rgba(15, 23, 42, 0.15); }
+
+.forecast-hour { background-color: rgba(255, 255, 255, 0.65); }
+.forecast-when { color: #556074; }
+.forecast-temp { color: #0f172a; }
+.forecast-rain { color: #1d4ed8; }
+button.forecast-day { background: rgba(255, 255, 255, 0.7); }
+button.forecast-day:focus { border-color: #2563eb; }
+.forecast-day-name { color: #0f172a; }
+.forecast-temps { color: #1e293b; }
