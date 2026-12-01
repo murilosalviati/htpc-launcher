@@ -500,8 +500,11 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), self.light_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 3)
         self.look = None
+        night, day = self.cfg.get("background"), self.cfg.get("background_day")
+        self.theme = night if night in themes.THEMES else themes.DEFAULT_THEME
+        self.day_theme = day if day in themes.DAY_THEMES else themes.DEFAULT_DAY_THEME
         self.apply_appearance(rebuild=False)
-        self.apply_theme(self.cfg.get("background", themes.DEFAULT_THEME))
+        self.apply_theme()
 
         # Edge sizes follow the screen size: their own provider, above launcher.css.
         self.edge_provider = Gtk.CssProvider()
@@ -705,12 +708,16 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
 
         in_background(job, done)
 
-    def apply_theme(self, theme_id):
-        """Switch the background color right away (does not save it)."""
-        if theme_id not in themes.THEMES:
-            theme_id = themes.DEFAULT_THEME
-        self.theme = theme_id
-        _load_css(self.theme_provider, themes.css(theme_id, light=self.look == "light"))
+    def current_background(self):
+        """The day background by day (light look), the night one at night."""
+        return self.day_theme if self.look == "light" else self.theme
+
+    def apply_theme(self, theme_id=None):
+        """Show a background right away (does not save it): the given one (a
+        preview in the picker) or the one for the time of day."""
+        theme_id = theme_id if theme_id in themes.ALL_THEMES else self.current_background()
+        self.shown_theme = theme_id
+        _load_css(self.theme_provider, themes.css(theme_id))
 
     def appearance(self):
         value = self.cfg.get("appearance", themes.DEFAULT_APPEARANCE)
@@ -730,7 +737,7 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
         _load_css(self.light_provider, LIGHT_CSS.read_text() if look == "light" else "")
         if not first:
             log("appearance:", look)
-            self.apply_theme(self.theme)
+            self.apply_theme()
             if rebuild:
                 self.build_ui()
                 self.refresh_top_bar()

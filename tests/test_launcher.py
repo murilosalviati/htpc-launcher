@@ -286,7 +286,7 @@ def e1():
     check("the gear opens Settings with apps, background, location, temperature and language",
           len(l.overlays) == 1 and list(f) == ["apps", "background", "appearance", "location", "unit", "language", "notifications", "screensaver", "audio", "shortcuts", "home_assistant", "jellyfin"])
     check("Settings shows the current values",
-          f["background"].value.get_label() == "Meia-noite" and f["unit"].value.get_label() == "°C"
+          f["background"].value.get_label() == "Dia: Céu · Noite: Meia-noite" and f["unit"].value.get_label() == "°C"
           and f["language"].value.get_label() == "Português (Brasil)"
           and f["location"].value.get_label() == "Desligado (sem clima)")
     check("focus starts on Apps", l.win.get_focus() is f["apps"])
@@ -320,24 +320,53 @@ def b1():
     l = L()
     l.open_settings(focus="background")
     l.press()
-    swatches = [b for row in l.overlays[-1]["rows"] for b in row]
-    check("Settings → Background offers 9 colors", len(swatches) == 9)
-    check("focus starts on the current color", l.win.get_focus() is swatches[0] and l.theme == "midnight")
+    rows = l.overlays[-1]["rows"]
+    swatches = [b for row in rows for b in row]
+    check("Settings → Background offers 9 day and 9 night colors, side by side",
+          len(swatches) == 18 and [b.theme_id for b in rows[0]] == ["sky", "lagoon", "meadow", "midnight", "ocean", "forest"])
+    check("focus starts on the color in use (night, the dark look)",
+          l.win.get_focus() is rows[0][3] and l.theme == "midnight" and l.shown_theme == "midnight")
     l.move(1, 0)
-    check("moving the focus previews the color", l.theme == "ocean")
+    check("moving the focus previews the color", l.shown_theme == "ocean")
+    l.move(-1, 0)
+    l.move(-1, 0)
+    check("a day color isn't previewed at night (light on light); the night one stays",
+          l.win.get_focus().theme_id == "meadow" and l.shown_theme == "midnight")
+    l.press()
+    saved = json.load(open(f"{cfgdir}/htpc-launcher/apps.json"))
+    check("Ⓐ on a day color: kept for the day, the night one unchanged",
+          l.day_theme == "meadow" and saved.get("background_day") == "meadow" and l.shown_theme == "midnight"
+          and l.theme == "midnight")
+    check("back in Settings, which shows both", len(l.overlays) == 1
+          and l.settings_fields["background"].value.get_label() == "Dia: Prado · Noite: Meia-noite")
+    while l.overlays:
+        l.pop_overlay()
+    l.cfg["appearance"] = "light"
+    l.apply_appearance()
+    check("by day it is the one shown", l.shown_theme == "meadow")
+    l.cfg["appearance"] = "dark"
+    l.apply_appearance()
+    l.open_settings(focus="background")
+    l.press()
+    l.move(1, 0)
     l.back()
-    check("Ⓑ goes back to the saved color and to Settings", l.theme == "midnight" and len(l.overlays) == 1)
+    check("Ⓑ goes back to the saved color and to Settings", l.shown_theme == "midnight" and len(l.overlays) == 1)
 
 
 @step(300)
 def b2():
+    L().press()   # the picker again (laid out before moving: the move goes by position)
+
+
+@step(300)
+def b2b():
     l = L()
-    l.press()
-    l.move(0, 1)  # second row, first column: aurora
+    l.move(0, 1)  # second row, the night column's first: aurora
     l.press()
     saved = json.load(open(f"{cfgdir}/htpc-launcher/apps.json"))
-    check("Ⓐ keeps the color and saves it to apps.json", l.theme == "aurora" and saved.get("background") == "aurora" and len(l.overlays) == 1)
-    check("Settings shows the new color", l.settings_fields["background"].value.get_label() == "Aurora")
+    check("Ⓐ keeps the color and saves it to apps.json", l.theme == "aurora" and saved.get("background") == "aurora"
+          and l.shown_theme == "aurora" and len(l.overlays) == 1)
+    check("Settings shows the new color", l.settings_fields["background"].value.get_label() == "Dia: Prado · Noite: Aurora")
 
 
 @step(500)

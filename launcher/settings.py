@@ -107,7 +107,8 @@ class SettingsMixin:
         if not f:
             return
         f["apps"].value.set_label(self.t("apps_value"))
-        f["background"].value.set_label(self.t(f"theme_{self.theme}"))
+        f["background"].value.set_label(self.t("background_value", day=self.t(f"theme_{self.day_theme}"),
+                                               night=self.t(f"theme_{self.theme}")))
         f["appearance"].value.set_label(self.t(f"appearance_{self.appearance()}"))
         place = self.cfg.get("weather")
         f["location"].value.set_label(place["name"] if place else self.t("weather_off"))

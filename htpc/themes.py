@@ -6,14 +6,18 @@ Each theme is a soft glow at the top of the screen fading into a dark base:
 (glow, middle, base). Dark bases keep the text readable and avoid lighting up
 the room at night. "background" in apps.json picks one by its id.
 
-Appearance ("appearance" in apps.json): "dark" (these colors), "light" (a
-light background with dark text, launcher-light.css on top) or "auto": light
-from sunrise to sunset (the weather's times, else 6:00 to 18:00), dark at night.
+The day backgrounds are the light ones: a white glow over a pale tint, under
+dark text (launcher-light.css). "background_day" in apps.json picks one.
+
+Appearance ("appearance" in apps.json): "dark" (the night background), "light"
+(the day one) or "auto": the day background from sunrise to sunset (the
+weather's times, else 6:00 to 18:00), the night one at night.
 """
 
 import datetime
 
 DEFAULT_THEME = "midnight"
+DEFAULT_DAY_THEME = "sky"
 APPEARANCES = ("auto", "light", "dark")
 DEFAULT_APPEARANCE = "auto"
 DAY = ("06:00", "18:00")   # when the weather's sunrise and sunset aren't known
@@ -29,6 +33,19 @@ THEMES = {
     "graphite": ("#2e3138", "#17191e", "#0c0d10"),
     "black":    ("#121212", "#060606", "#000000"),
 }
+
+DAY_THEMES = {
+    "sky":      ("#ffffff", "#eaf2fb", "#d8e5f4"),
+    "lagoon":   ("#f8feff", "#e2f3f6", "#cce7ec"),
+    "meadow":   ("#fbfff6", "#e8f3df", "#d4e8c8"),
+    "mint":     ("#f7fffb", "#e1f4ec", "#cbe9dc"),
+    "lilac":    ("#fdfbff", "#eee8f8", "#ddd3f0"),
+    "blush":    ("#fffafb", "#f7e8ec", "#eed6dd"),
+    "sand":     ("#fffdf6", "#f5eee0", "#eadcc4"),
+    "pearl":    ("#ffffff", "#eef0f3", "#dde2e8"),
+    "white":    ("#ffffff", "#fafafa", "#eeeeee"),
+}
+ALL_THEMES = {**THEMES, **DAY_THEMES}
 
 
 def _minutes(hhmm):
@@ -56,29 +73,15 @@ def resolve(appearance, now=None, sunrise="", sunset=""):
     return appearance
 
 
-def _mix(color, other, amount):
-    """color blended toward other ("#rrggbb"), amount 0..1."""
-    a = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
-    b = [int(other[i:i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(x + (y - x) * amount):02x}" for x, y in zip(a, b))
-
-
-def light_colors(theme_id):
-    """The theme's light version: a tinted glow at the top over a pale base."""
-    glow, middle, _base = THEMES.get(theme_id) or THEMES[DEFAULT_THEME]
-    return _mix(glow, "#ffffff", 0.86), _mix(middle, "#f3f5f9", 0.93), "#e5e9f0"
-
-
-def css(theme_id, light=False):
+def css(theme_id):
     """CSS for the window background, plus one swatch class per theme for the picker."""
-    glow, middle, base = (light_colors if light else lambda t: THEMES.get(t) or THEMES[DEFAULT_THEME])(theme_id)
+    glow, middle, base = ALL_THEMES.get(theme_id) or THEMES[DEFAULT_THEME]
     rules = [
         "window.htpc {"
         f" background-color: {base};"
         f" background-image: radial-gradient(ellipse at 50% -10%, {glow} 0%, {middle} 45%, {base} 80%); }}"
     ]
-    for tid in THEMES:
-        g, m, b = light_colors(tid) if light else THEMES[tid]
+    for tid, (g, m, b) in ALL_THEMES.items():
         rules.append(f".swatch-{tid} {{ background-color: {b};"
                      f" background-image: radial-gradient(ellipse at 50% -20%, {g} 0%, {m} 55%, {b} 95%); }}")
     return "\n".join(rules)

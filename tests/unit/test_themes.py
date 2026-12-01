@@ -24,6 +24,8 @@ def test_fixed_and_unknown():
     assert themes.resolve("???", at(12)) == "light"   # unknown: Auto
 
 
-def test_light_css():
-    css = themes.css("midnight", light=True)
-    assert "#e5e9f0" in css and themes.THEMES["midnight"][2] not in css.split("\n")[0]
+def test_day_and_night_backgrounds():
+    assert len(themes.DAY_THEMES) == len(themes.THEMES)
+    assert not set(themes.DAY_THEMES) & set(themes.THEMES)
+    assert "#d8e5f4" in themes.css("sky").split("\n")[0] and "#0a0d14" in themes.css("midnight").split("\n")[0]
+    assert ".swatch-sky" in themes.css("midnight") and ".swatch-black" in themes.css("sky")

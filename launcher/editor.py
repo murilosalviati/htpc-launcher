@@ -501,44 +501,65 @@ class EditorMixin:
     # --- background color ------------------------------------------------------------------
 
     def choose_background(self):
-        """Theme picker. Moving the focus previews the color; Ⓐ keeps it, Ⓑ goes back to the saved one."""
-        saved = self.theme
+        """Background picker: the day ones (light) on the left, the night ones on the
+        right. Moving the focus previews one of the look on screen now (the other
+        look's would put light text on a light background, or the reverse); Ⓐ keeps
+        it for its time of day, Ⓑ goes back."""
         box = self.dialog_box(self.t("choose_background"))
-        grid = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, halign=Gtk.Align.CENTER)
-        rows, focus, row = [], None, []
-        row_box = None
-        for i, theme_id in enumerate(themes.THEMES):
-            if i % 3 == 0:
-                row_box = Gtk.Box(spacing=18, halign=Gtk.Align.CENTER)
-                grid.append(row_box)
-                row = []
-                rows.append(row)
-            b = Gtk.Button()
-            b.add_css_class("swatch")
-            b.set_focus_on_click(False)
-            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            sample = Gtk.Box()
-            sample.add_css_class("swatch-sample")
-            sample.add_css_class(f"swatch-{theme_id}")
-            sample.set_size_request(220, 110)
-            name = Gtk.Label(label=self.t(f"theme_{theme_id}"))
-            inner.append(sample)
-            inner.append(name)
-            b.set_child(inner)
-            b.connect("clicked", lambda _b, tid=theme_id: self._background_chosen(tid))
-            preview = Gtk.EventControllerFocus()
-            preview.connect("enter", lambda _c, tid=theme_id: self.apply_theme(tid))
-            b.add_controller(preview)
-            if theme_id == saved:
-                focus = b
-            row_box.append(b)
-            row.append(b)
-        box.append(grid)
-        self.push_overlay(box, rows, focus=focus, cancel=lambda: self.apply_theme(saved))
+        columns = Gtk.Box(spacing=56, halign=Gtk.Align.CENTER)
+        grids = []
+        for title, choices, saved in ((self.t("background_day"), themes.DAY_THEMES, self.day_theme),
+                                      (self.t("background_night"), themes.THEMES, self.theme)):
+            column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+            label = Gtk.Label(label=title, xalign=0)
+            label.add_css_class("field-title")
+            column.append(label)
+            buttons = []
+            for i, theme_id in enumerate(choices):
+                if i % 3 == 0:
+                    row_box = Gtk.Box(spacing=14)
+                    column.append(row_box)
+                b = Gtk.Button()
+                b.add_css_class("swatch")
+                b.set_focus_on_click(False)
+                inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+                sample = Gtk.Box()
+                sample.add_css_class("swatch-sample")
+                sample.add_css_class(f"swatch-{theme_id}")
+                sample.set_size_request(170, 84)
+                if theme_id == saved:
+                    sample.add_css_class("current")
+                inner.append(sample)
+                inner.append(Gtk.Label(label=self.t(f"theme_{theme_id}")))
+                b.set_child(inner)
+                b.theme_id = theme_id
+                b.connect("clicked", lambda _b, tid=theme_id: self._background_chosen(tid))
+                preview = Gtk.EventControllerFocus()
+                preview.connect("enter", lambda _c, tid=theme_id: self._preview_background(tid))
+                b.add_controller(preview)
+                row_box.append(b)
+                buttons.append(b)
+            columns.append(column)
+            grids.append(buttons)
+        box.append(columns)
+        day, night = grids
+        rows = [day[i:i + 3] + night[i:i + 3] for i in range(0, max(len(day), len(night)), 3)]
+        current = self.current_background()
+        focus = next(b for b in day + night if b.theme_id == current)
+        self.push_overlay(box, rows, focus=focus, cancel=lambda: self.apply_theme())
+
+    def _preview_background(self, theme_id):
+        if (theme_id in themes.DAY_THEMES) == (self.look == "light"):
+            self.apply_theme(theme_id)
+        else:
+            self.apply_theme()
 
     def _background_chosen(self, theme_id):
-        self.apply_theme(theme_id)
-        self.cfg["background"] = theme_id
+        if theme_id in themes.DAY_THEMES:
+            self.day_theme = self.cfg["background_day"] = theme_id
+        else:
+            self.theme = self.cfg["background"] = theme_id
+        self.apply_theme()
         self.save_config()
         self.pop_overlay()
         self.refresh_settings()

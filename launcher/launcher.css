@@ -621,6 +621,9 @@ button.swatch:focus {
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
+.swatch-sample.current {   /* the one in use for its time of day */
+  box-shadow: inset 0 0 0 3px #7cb7ff;
+}
 
 /* room between the clock and the first row */
 .top-bar {
