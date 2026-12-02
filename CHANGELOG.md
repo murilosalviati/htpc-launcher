@@ -2,7 +2,9 @@
 
 The project is in beta: every `0.x` version is a pre-release, and the configuration format or install steps may still change.
 
-## Unreleased
+## 0.1.0-beta.15
+
+Update by running `./install.sh` again, or from Settings → Updates. Your `apps.json` is kept.
 
 - **Day and night looks.** Settings → Appearance: Auto (light from sunrise to sunset, from the weather; 6:00 to 18:00 without it), Light or Dark. The light look has a pale background with dark text and icons; covers and the screensaver stay as they are.
 - **Day and night backgrounds.** Settings → Background now has nine light backgrounds for the day next to the nine for the night; each is used at its time of day.

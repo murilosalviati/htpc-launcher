@@ -7,11 +7,21 @@ HTPC Launcher: a gamepad-driven TV home screen for Linux with GNOME on Wayland (
 
 ![Lights by room, further down the home screen](https://raw.githubusercontent.com/murilosalviati/htpc-launcher/main/docs/preview-house.png)
 
-## What's new in 0.1.0-beta.14
+## What's new in 0.1.0-beta.15
 
-- **Fixed: Restart and Shut down did nothing.** GNOME's session manager holds a lock that refuses a plain `systemctl reboot`, and the launcher never saw the refusal. Both now go through GNOME (the way its own menu does), and if the computer still won't go down, the reason shows on screen.
-- **Other distributions:** the installers use the distribution's package manager (apt, dnf, pacman or zypper), so Debian, Fedora, Arch and openSUSE with GNOME install the same way as Ubuntu. Immutable systems (Fedora Silverblue, Bazzite) get the `rpm-ostree` command to run. Every change is now tested on Ubuntu 24.04, Debian 13, Fedora, Arch and openSUSE Tumbleweed. See [Installation](https://github.com/murilosalviati/htpc-launcher/blob/main/docs/installation.md).
-- **GNOME 46** (Ubuntu 24.04 LTS) is in the extension's list. It hasn't been tried on a real screen yet: reports welcome.
+- **Day and night looks.** Settings → Appearance: **Auto** (light from sunrise to sunset, dark at night), **Light** or **Dark**. The light look has a pale background with dark text and icons.
+- **Day and night backgrounds:** nine light backgrounds for the day next to the nine for the night, each used at its time of day (Settings → Background).
+- **RetroArch's recent games** above its icon, like Steam's: newest first, with the box art RetroArch downloaded. One press starts the game with its core.
+- **4K TVs look like 1440p ones:** on screens taller than 1440 pixels the whole launcher is drawn bigger (1.5× on 4K), still sharp.
+- **HDR stays on** when the launcher switches the screen to an app's resolution and back.
+- **Fixes:** a gamepad could be ignored for almost a minute when Home Assistant wrongly said the TV was off, or blocked when the TV renamed its inputs (after a new graphics card); Start + Select could change the volume; the selected tile's glow flickered on 4K screens with NVIDIA drivers.
+
+New [screenshots](https://github.com/murilosalviati/htpc-launcher#screenshots): the day look, the backgrounds and RetroArch.
+
+### Also in 0.1.0-beta.14
+
+- **Fixed: Restart and Shut down did nothing.** Both now go through GNOME, and if the computer won't go down, the reason shows on screen.
+- **Other distributions:** Debian, Fedora, Arch and openSUSE with GNOME install the same way as Ubuntu. See [Installation](https://github.com/murilosalviati/htpc-launcher/blob/main/docs/installation.md).
 
 ### Also in 0.1.0-beta.13
 
@@ -38,7 +48,7 @@ The full list is in [CHANGELOG.md](https://github.com/murilosalviati/htpc-launch
 
 ## Install or update
 
-1. Download **htpc-launcher-0.1.0-beta.14.tar.gz** below and extract it: `tar xzf htpc-launcher-*.tar.gz`. `SHA256SUMS` lets you check it: `sha256sum -c SHA256SUMS`.
+1. Download **htpc-launcher-0.1.0-beta.15.tar.gz** below and extract it: `tar xzf htpc-launcher-*.tar.gz`. `SHA256SUMS` lets you check it: `sha256sum -c SHA256SUMS`.
 2. Run `./install.sh` inside the extracted folder. An existing `apps.json` is kept.
 3. **Log out and back in** if you are coming from beta.5 or older: GNOME only loads the extension's version 7 at login. On a first install, then run `gnome-extensions enable htpc-launcher@htpc`. The launcher starts by itself at login.
 

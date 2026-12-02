@@ -80,6 +80,10 @@ All made up by `tests/make_preview.py`, like the one above.
 | **Settings**, all from the gamepad. | **Audio:** what the volume shortcut changes, the sound output, Bluetooth pairing. |
 | ![Edit mode with a PlayStation controller](docs/screenshots/edit-mode-playstation.png) | ![The screensaver](docs/screenshots/screensaver.png) |
 | **Edit mode**, here with a PlayStation controller: the hints say ✕ ○ and L1 R1. | **The screensaver:** your films' pictures with a big clock. |
+| ![The day look: a light background with dark text](docs/screenshots/day-look.png) | ![Settings → Background: nine day and nine night backgrounds](docs/screenshots/backgrounds.png) |
+| **The day look:** light by day, dark at night (Settings → Appearance: Auto, Light or Dark). | **Backgrounds** for the day and for the night, each used at its time of day. |
+| ![RetroArch's recent games above its icon](docs/screenshots/retroarch-recent.png) | |
+| **RetroArch:** the games played most recently, with their box art; one press starts the game. | |
 
 ## Quick start
 

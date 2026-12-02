@@ -90,6 +90,9 @@ def icon(path, color, shape):
         d.rounded_rectangle([56, 70, 200, 160], 14, outline=w, width=16)
         d.rectangle([108, 160, 148, 188], fill=w)
         d.rounded_rectangle([84, 184, 172, 200], 6, fill=w)
+    elif shape == "cross":   # a d-pad
+        d.rounded_rectangle([104, 56, 152, 200], 10, fill=w)
+        d.rounded_rectangle([56, 104, 200, 152], 10, fill=w)
     elif shape == "dots":
         for x, y in ((88, 100), (168, 100), (128, 160)):
             d.ellipse([x - 26, y - 26, x + 26, y + 26], fill=w)
@@ -98,10 +101,31 @@ def icon(path, color, shape):
 
 
 for name, color, shape in (("video", (205, 60, 60), "play"), ("media", (110, 80, 200), "rings"),
-                           ("stream", (40, 120, 190), "stream"), ("games", (40, 60, 90), "dots")):
+                           ("stream", (40, 120, 190), "stream"), ("games", (40, 60, 90), "dots"),
+                           ("retro", (70, 70, 80), "cross")):
     icon(f"{icons}/{name}.png", color, shape)
 
 # ---------------- made-up library ----------------
+
+RETRO = [("Pixel Quest", "Nintendo - Super Nintendo Entertainment System", "Snes9x", "2026-11-30 21:10:05", "3:12:00"),
+         ("Star Runner", "Sega - Mega Drive - Genesis", "Genesis Plus GX", "2026-11-28 19:40:00", "1:05:00"),
+         ("Castle of Echoes", "Sony - PlayStation", "SwanStation", "2026-11-20 22:00:00", "7:45:00"),
+         ("Moon Racer", "Nintendo - Game Boy Advance", "mGBA", "2026-11-12 10:30:00", "0:40:00"),
+         ("Tiny Knights", "Nintendo - Nintendo Entertainment System", "Mesen", "2026-10-31 15:00:00", "0:20:00")]
+ra = f"{home}/.var/app/org.libretro.RetroArch/config/retroarch"
+os.makedirs(f"{ra}/playlists/builtin")
+open(f"{ra}/retroarch.cfg", "w").write('video_driver = "glcore"\n')
+retro_items = []
+for n, (title, system, core, played, runtime) in enumerate(RETRO):
+    retro_items.append({"path": f"/roms/{title}.rom", "label": title, "core_path": f"/cores/{n}_libretro.so",
+                        "core_name": core, "db_name": f"{system}.lpl"})
+    for kind, size in (("Named_Boxarts", (300, 420)), ("Named_Snaps", (512, 288))):
+        os.makedirs(f"{ra}/thumbnails/{system}/{kind}", exist_ok=True)
+        art(40 + n, *size).save(f"{ra}/thumbnails/{system}/{kind}/{title}.png")
+    os.makedirs(f"{ra}/playlists/logs/{core}", exist_ok=True)
+    json.dump({"version": "1.0", "runtime": runtime, "last_played": played},
+              open(f"{ra}/playlists/logs/{core}/{title}.lrtl", "w"))
+json.dump({"version": "1.5", "items": retro_items}, open(f"{ra}/playlists/builtin/content_history.lpl", "w"))
 
 TITLES = [("Movie", "The Northern Light", 2025, 118), ("Series", "Aurora Station", 2025, None),
           ("Movie", "Sand Roads", 2025, 104), ("Series", "Keepers of the Valley", 2024, None),
@@ -368,11 +392,51 @@ def s8():
 
 def s9():
     shot_detail("screensaver")
+    l = state["l"]
+    l.hide_screensaver()
+    l.open_settings(focus="background")
+    l.choose_background()
+
+
+def s10():
+    shot_detail("backgrounds")
+    l = state["l"]
+    while l.overlays:
+        l.pop_overlay()
+    l.cfg["apps"].append({"id": "org.libretro.RetroArch", "name": "RetroArch", "icon": f"{icons}/retro.png",
+                          "launch": ["true"]})
+    l.build_grid()
+    l.tiles[-1].grab_focus()
+    l.update_media(force=True)
+
+
+def s11():
+    shot_detail("retroarch-recent")
+    l = state["l"]
+    l.cfg["apps"].pop()
+    l.build_grid()
+    l.gamepads.pads = lambda: [PadStatus("Xbox Wireless Controller", "xbox", Battery("x", 85)),
+                               PadStatus("Wireless Controller", "playstation", Battery("p", 45))]
+    l._update_gamepads()
+    l.cfg["appearance"] = "light"
+    l.apply_appearance()
+    l.update_media(force=True)
+    l.tiles[0].grab_focus()
+
+
+def s12():
+    l = state["l"]
+    l.tiles[0].grab_focus()
+    l.select_tab("explore")
+
+
+def s13():
+    shot_detail("day-look")
     state["l"].win.get_application().quit()
 
 
 steps = [(2500, s1), (2500, s2), (2500, s2b), (700, s3), (700, s3b), (700, s4), (600, s5), (600, s6),
-         (900, s7), (700, s8), (3000, s9)]
+         (900, s7), (700, s8), (3000, s9), (900, s10), (2000, s11), (2500, s12), (1500, s13)]
 total = 0
 for delay, f in steps:
     total += delay
