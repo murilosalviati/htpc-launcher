@@ -571,6 +571,12 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
         self.win.set_cursor(Gdk.Cursor.new_from_name("none", None))
         self.win.fullscreen()
         self.win.present()
+        # GNOME takes full screen away when the TV goes (turned off, input
+        # switched, a new mode): the window was left small in a corner. Ask again
+        # when the screens change and whenever it isn't full screen.
+        self.win.connect("notify::fullscreened", lambda *_: GLib.timeout_add(800, self._keep_fullscreen))
+        Gdk.Display.get_default().get_monitors().connect(
+            "items-changed", lambda *_: GLib.timeout_add(1500, self._keep_fullscreen))
         if self.tiles:
             self.tiles[0].grab_focus()
 
@@ -596,7 +602,20 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
     def px(self, key):
         return max(1, round(EDGE[key] * (self.edge_scale or 1.0)))
 
+    def _keep_fullscreen(self):
+        now = time.monotonic()
+        if not self.win.is_fullscreen() and now - getattr(self, "fullscreen_asked", 0) > 5:
+            if not getattr(self, "fullscreen_asked", 0):
+                log("not full screen: asking again")
+            self.fullscreen_asked = now
+            self.win.fullscreen()
+        elif self.win.is_fullscreen():
+            self.fullscreen_asked = 0
+        return False
+
     def _check_screen_size(self):
+        if self.win.get_mapped() and not self.win.is_fullscreen() and self.win.get_width() > 0:
+            self._keep_fullscreen()
         w, h = self.win.get_width(), self.win.get_height()
         if w > 0 and h > 0 and (w, h) != self.screen_size:
             self.screen_size = (w, h)

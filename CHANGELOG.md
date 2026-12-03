@@ -2,6 +2,10 @@
 
 The project is in beta: every `0.x` version is a pre-release, and the configuration format or install steps may still change.
 
+## Unreleased
+
+- **Fixed: the launcher could end up small in a corner** after the TV was turned off or the screen changed: GNOME took full screen away and the launcher never asked for it again. It does now.
+
 ## 0.1.0-beta.15
 
 Update by running `./install.sh` again, or from Settings → Updates. Your `apps.json` is kept.
