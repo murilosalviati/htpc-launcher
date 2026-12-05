@@ -199,9 +199,9 @@ def s4b():
 def s5():
     l = L()
     l.press()
-    check("the power button opens its menu: restart, shut down (no TV without Home Assistant)",
+    check("the power button opens its menu: restart the launcher, restart, shut down (no TV without Home Assistant)",
           len(l.overlays) == 1 and [b.label.get_label() for b in l.power_options]
-          == [l.t("restart_computer"), l.t("power_off_computer")])
+          == [l.t("restart_launcher"), l.t("restart_computer"), l.t("power_off_computer")])
     check("default focus is Cancel", l.win.get_focus() is l.overlays[-1]["rows"][-1][0])
     l.move(0, 1)
     check("down inside the menu stays in the menu", l.win.get_focus() is l.overlays[-1]["rows"][-1][0])
@@ -825,7 +825,7 @@ def tv2():
     l.press()
     check("with Home Assistant, the power menu starts on 'turn off the TV'",
           [b.label.get_label() for b in l.power_options]
-          == [l.t("tv_off"), l.t("restart_computer"), l.t("power_off_computer")]
+          == [l.t("tv_off"), l.t("restart_launcher"), l.t("restart_computer"), l.t("power_off_computer")]
           and l.win.get_focus() is l.power_options[0])
 
 
@@ -2196,6 +2196,17 @@ def pw1():
     l = L()
     while l.overlays:
         l.pop_overlay()
+
+    calls = []
+    real_execv = launcher.os.execv
+    launcher.os.execv = lambda *a: calls.append(a)
+    l.power_options[1].emit("clicked")
+    while GLib.MainContext.default().pending():
+        GLib.MainContext.default().iteration(False)
+    launcher.os.execv = real_execv
+    check("'Restart the launcher' starts the same program again, skipping the 'already open' check",
+          len(calls) == 1 and calls[0][0] == launcher.sys.executable and calls[0][1][1].endswith("launcher.py")
+          and launcher.os.environ.pop("HTPC_RESTART", None) == "1" and not l.overlays)
 
     def refused():
         raise RuntimeError("Operation inhibited")

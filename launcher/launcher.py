@@ -602,19 +602,38 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
     def px(self, key):
         return max(1, round(EDGE[key] * (self.edge_scale or 1.0)))
 
+    def _screen_area(self):
+        """The size of the screen the window is on, or None."""
+        surface = self.win.get_surface()
+        monitor = surface and Gdk.Display.get_default().get_monitor_at_surface(surface)
+        if not monitor:
+            return None
+        geometry = monitor.get_geometry()
+        return geometry.width, geometry.height
+
     def _keep_fullscreen(self):
+        """Full screen, filling the screen. GNOME can leave the window "full
+        screen" but at the size of a screen that went away (seen when the TV was
+        turned off and back on): then full screen is left and asked for again."""
         now = time.monotonic()
-        if not self.win.is_fullscreen() and now - getattr(self, "fullscreen_asked", 0) > 5:
-            if not getattr(self, "fullscreen_asked", 0):
-                log("not full screen: asking again")
-            self.fullscreen_asked = now
-            self.win.fullscreen()
-        elif self.win.is_fullscreen():
+        if now - getattr(self, "fullscreen_asked", 0) < 5:
+            return False
+        area = self._screen_area()
+        small = area and self.win.get_mapped() and 0 < self.win.get_width() < area[0] - 8
+        if self.win.is_fullscreen() and not small:
             self.fullscreen_asked = 0
+            return False
+        log("not filling the screen:", (self.win.get_width(), self.win.get_height()), "of", area, "- full screen again")
+        self.fullscreen_asked = now
+        if self.win.is_fullscreen():
+            self.win.unfullscreen()
+            GLib.timeout_add(300, lambda: self.win.fullscreen() or False)
+        else:
+            self.win.fullscreen()
         return False
 
     def _check_screen_size(self):
-        if self.win.get_mapped() and not self.win.is_fullscreen() and self.win.get_width() > 0:
+        if self.win.get_mapped() and self.win.get_width() > 0:
             self._keep_fullscreen()
         w, h = self.win.get_width(), self.win.get_height()
         if w > 0 and h > 0 and (w, h) != self.screen_size:
@@ -1360,6 +1379,7 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
         options = []
         if self.tv_off_available():
             options.append(self._menu_option("tv-off.svg", self.t("tv_off"), self.turn_tv_off))
+        options.append(self._menu_option("restart.svg", self.t("restart_launcher"), self.restart_launcher))
         options.append(self._menu_option("restart.svg", self.t("restart_computer"),
                                          lambda: self._run_power("restart"), danger=True))
         options.append(self._menu_option("power.svg", self.t("power_off_computer"),
@@ -1371,6 +1391,14 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
         self.power_options = options
         self.push_overlay(box, [[b] for b in options] + [[cancel]],
                           focus=options[0] if self.tv_off_available() else cancel)
+
+    def restart_launcher(self):
+        """Start the launcher again, as if just opened (full screen, everything
+        reloaded): the same program replaces this one."""
+        self.pop_overlay()
+        log("restarting the launcher")
+        os.environ["HTPC_RESTART"] = "1"   # don't mistake our own window for another launcher
+        GLib.idle_add(lambda: os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0])] + sys.argv[1:]))
 
     def _run_power(self, action):
         """Restart or shut down, from a thread: the answer can take a moment, and
@@ -1482,7 +1510,7 @@ def main():
         raise SystemExit(f"Missing configuration file: {paths.config_file()}")
 
     # Is a launcher already open? Then just bring it to the front.
-    if get_backend().window_control().activate(LAUNCHER_ID):
+    if not os.environ.pop("HTPC_RESTART", None) and get_backend().window_control().activate(LAUNCHER_ID):
         log("already running")
         return
 

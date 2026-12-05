@@ -4,7 +4,7 @@ The project is in beta: every `0.x` version is a pre-release, and the configurat
 
 ## Unreleased
 
-- **Fixed: the launcher could end up small in a corner** after the TV was turned off or the screen changed: GNOME took full screen away and the launcher never asked for it again. It does now.
+- **Fixed: the launcher could end up small in a corner** after the TV was turned off or the screen changed: GNOME took full screen away, or kept it at the size of the screen that had gone, and the launcher never asked for it again. It does now; and the power menu has **Restart the launcher**.
 
 ## 0.1.0-beta.15
 
