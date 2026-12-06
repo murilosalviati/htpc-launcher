@@ -19,7 +19,7 @@ import logging
 import threading
 import time
 
-from . import config, home_assistant
+from . import config, home_assistant, paths
 from .timing import Throttle
 
 # Both combos can be changed in Settings → Gamepad shortcuts ("shortcuts" in apps.json).
@@ -386,11 +386,26 @@ class GamepadShortcuts:
             except Exception as e:  # noqa: BLE001 - never let this stop the shortcuts
                 log.warning("could not hide the pointer: %s", e)
 
+    def _mark_used(self):
+        """Note when a gamepad was last used, for scripts/nightly-reboot.py (GNOME's
+        idle time only counts the keyboard and mouse). Once a minute at most."""
+        now = self.clock()
+        if now - getattr(self, "marked", -60) < 60:
+            return
+        self.marked = now
+        try:
+            path = paths.cache_dir() / "last-gamepad"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        except OSError:
+            pass
+
     def handle(self, event):
         if event.kind != "button":
             return
         held = self.held.setdefault(event.device, set())
         if event.value:
+            self._mark_used()
             self._hide_pointer()
             held.add(event.name)
             if held == SHEET_COMBO:
