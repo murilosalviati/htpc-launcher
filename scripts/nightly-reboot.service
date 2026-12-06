@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart the HTPC at night if nobody is using it
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/htpc-launcher/nightly-reboot.py
