@@ -24,18 +24,20 @@ import time
 
 from gi.repository import Gdk, GLib, Gtk, Pango
 
-from htpc import home_assistant, jellyfin, retroarch, steam, tmdb
+from htpc import home_assistant, jellyfin, retroarch, spotify, steam, tmdb
 from background import in_background
 
-TABS = ("explore", "resume", "series", "movies", "games", "retro")
+TABS = ("explore", "resume", "series", "movies", "games", "retro", "sp_recent", "sp_playlists", "sp_albums")
 PAGE_SIZE = 5              # cards a page: one wide and four posters; RB / LB turn the page
-TAB_EVERY = {"resume": 2 * 60, "explore": 60 * 60, "series": 10 * 60, "movies": 10 * 60, "games": 60, "retro": 60}   # seconds
+TAB_EVERY = {"resume": 2 * 60, "explore": 60 * 60, "series": 10 * 60, "movies": 10 * 60, "games": 60, "retro": 60,
+             "sp_recent": 60, "sp_playlists": 10 * 60, "sp_albums": 30 * 60}   # seconds
 HOUSE_EVERY = 5            # seconds between light/switch state updates
 HOUSE_COLUMNS = 6
 DEVICE_WIDTH = 240         # px of a light's card when shown by room
 HOUSE_SETTLE_MS = 700      # after a press: ask Home Assistant again this much later
 WIDE = (512, 288)          # the first "recently added" card (16:9)
 POSTER = (192, 288)        # the others (2:3)
+SQUARE = (288, 288)        # Spotify covers
 SCROLL_MS = 180
 BRIGHTNESS_STEP = 10
 TEMPERATURES = (2200, 2700, 3000, 4000, 5000, 6500)   # kelvin, offered within the light's range
@@ -65,7 +67,8 @@ class MediaCard(Gtk.Button):
         if wide:
             self.add_css_class("wide")
         self.set_focus_on_click(False)
-        w, h = WIDE if wide else POSTER
+        square = item.get("source") == "spotify"
+        w, h = SQUARE if square else WIDE if wide else POSTER
         stack = Gtk.Overlay()
         stack.set_size_request(w, h)
         self.picture = Gtk.Picture(can_shrink=True)
@@ -80,11 +83,11 @@ class MediaCard(Gtk.Button):
             kind.add_css_class("media-kind")
             band.append(kind)
         title = Gtk.Label(label=item["title"], xalign=0, ellipsize=Pango.EllipsizeMode.END,
-                          max_width_chars=28 if wide else 12)
+                          max_width_chars=28 if wide else 20 if square else 12)
         title.add_css_class("media-title")
         band.append(title)
         if detail:
-            d = Gtk.Label(label=detail, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40 if wide else 18)
+            d = Gtk.Label(label=detail, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40 if wide else 24 if square else 18)
             d.add_css_class("media-detail")
             band.append(d)
         if item.get("progress") is not None:
@@ -364,11 +367,14 @@ class HomeMixin:
             return ["games"]
         if context == "retroarch" and retroarch.available(self.retroarch_home()):
             return ["retro"]
+        if context == "spotify" and spotify.web_ready():
+            return ["sp_recent", "sp_playlists", "sp_albums"]
         return []
 
     def fetchable_tabs(self):
         """Every row kept up to date, shown or not ("resume" is hidden while empty)."""
-        tabs = self.context_tabs("jellyfin") + self.context_tabs("steam") + self.context_tabs("retroarch")
+        tabs = (self.context_tabs("jellyfin") + self.context_tabs("steam") + self.context_tabs("retroarch")
+                + self.context_tabs("spotify"))
         return (["resume"] if jellyfin.ready(self.cfg) and "resume" not in tabs else []) + tabs
 
     def refresh_resume(self):
@@ -378,7 +384,8 @@ class HomeMixin:
 
     def media_ready(self):
         """Is there anything the row above the apps could show (for some app)?"""
-        return bool(self.context_tabs("jellyfin") or self.context_tabs("steam") or self.context_tabs("retroarch"))
+        return bool(self.context_tabs("jellyfin") or self.context_tabs("steam") or self.context_tabs("retroarch")
+                    or self.context_tabs("spotify"))
 
     def available_tabs(self):
         return self.context_tabs(self.media_context)
@@ -386,7 +393,7 @@ class HomeMixin:
     @staticmethod
     def context_of(app):
         app_id = (app or {}).get("id", "").lower()
-        for context in ("jellyfin", "steam", "retroarch"):
+        for context in ("jellyfin", "steam", "retroarch", "spotify"):
             if context in app_id:
                 return context
         return None
@@ -433,6 +440,12 @@ class HomeMixin:
             job = lambda: jellyfin.latest(cfg, jf_get, types="Episode,Series")   # noqa: E731
         elif name == "movies":
             job = lambda: jellyfin.latest(cfg, jf_get, types="Movie")   # noqa: E731
+        elif name == "sp_recent":
+            job = lambda: spotify.recent(getattr(self, "spotify_get", None))   # noqa: E731
+        elif name == "sp_playlists":
+            job = lambda: spotify.playlists(getattr(self, "spotify_get", None))   # noqa: E731
+        elif name == "sp_albums":
+            job = lambda: spotify.albums(getattr(self, "spotify_get", None))   # noqa: E731
         elif name == "retro":
             home = self.retroarch_home()
             job = lambda: retroarch.recent_games(home)   # noqa: E731
@@ -507,6 +520,8 @@ class HomeMixin:
             self.recent_cards[min(index, len(self.recent_cards) - 1)].grab_focus()
 
     def _media_detail(self, item):
+        if item.get("source") == "spotify":
+            return item.get("subtitle", "")
         if item.get("source") == "retroarch":
             when = self._played(item["last_played"]) if item.get("last_played") else ""
             hours = round(item.get("minutes", 0) / 60)
@@ -549,6 +564,8 @@ class HomeMixin:
             else self.t("played_days", n=days)
 
     def _media_label(self, item):
+        if item.get("source") == "spotify":
+            return self.t("sp_kind_" + item.get("sp_type", "track"))
         if item["kind"] == "game":
             return self.t("media_kind_game")
         if self.media_tab == "resume":
@@ -611,6 +628,8 @@ class HomeMixin:
         steam_get = getattr(self, "steam_image_get", None)
 
         def fetch():
+            if card.item.get("source") == "spotify":
+                return spotify.image(url)
             if card.item["kind"] == "game":   # Steam's own cache, or its image servers
                 return steam.image(url, steam_get)
             return jellyfin.image(cfg, url, get)
@@ -633,6 +652,9 @@ class HomeMixin:
         """A film or series opens the Jellyfin app (on its home screen); a game
         starts through Steam."""
         item = card.item
+        if item.get("source") == "spotify":
+            self.spotify_play(item)
+            return
         if item.get("source") == "retroarch":
             tile = next((t for t in self.tiles if "retroarch" in t.app.get("id", "").lower()), None)
             command = retroarch.run_command(tile.app if tile else None, item)

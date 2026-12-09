@@ -701,3 +701,15 @@ button.forecast-day:focus {
   min-height: 24px;
   margin-top: 4px;
 }
+
+/* Spotify: Now playing */
+.now-playing button.menu-option {
+  min-width: 250px;
+}
+.now-playing-artist {
+  font-size: 18pt;
+  font-weight: 600;
+}
+.now-playing-cover {
+  border-radius: 18px;
+}

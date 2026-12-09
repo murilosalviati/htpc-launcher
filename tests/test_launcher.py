@@ -1974,6 +1974,84 @@ def m3s():
 
 
 @step(300)
+def m3t():
+    l = L()
+    sys.path.insert(0, os.path.join(ROOT, "tests", "unit"))
+    from test_spotify import FakeSoloist
+    from htpc import spotify
+    spotify.save_auth({"client_id": "abc", "refresh_token": "r", "access_token": "t", "expires_at": 9e12})
+    server = state["soloist"] = FakeSoloist()
+    state["sp_real"] = spotify.soloist_endpoint, spotify.soloist_installed, spotify.image
+    spotify.soloist_endpoint = lambda data_dir=None: ("127.0.0.1", server.port)
+    spotify.soloist_installed = lambda: True
+    cover = png((30, 200, 100))
+    spotify.image = lambda url: cover
+
+    def get(url, token):
+        if "/me/player/recently-played" in url:
+            return json.dumps({"items": [{"track": {"uri": "spotify:track:9", "name": "Faixa", "artists": [{"name": "Banda"}],
+                                                    "album": {"images": [{"url": "x"}]}}, "context": None}]}).encode()
+        if "/me/playlists" in url:
+            return json.dumps({"items": [{"uri": "spotify:playlist:p", "name": "Rock", "owner": {"display_name": "Mu"},
+                                          "images": [{"url": "y"}]}]}).encode()
+        return json.dumps({"items": []}).encode()
+
+    l.spotify_get = get
+    state["apps_before_spotify"] = [dict(a) for a in l.cfg["apps"]]
+    l.cfg["apps"].append({"id": "htpc-spotify", "name": "Spotify", "launch": ["true"]})
+    l.build_grid()
+    next(t for t in l.tiles if t.app["id"] == "htpc-spotify").grab_focus()
+    l.update_media(force=True)
+
+
+@step(600)
+def m3u():
+    l = L()
+    check("Spotify in focus: recent, playlists and albums",
+          [b.tab for b in l.tab_row] == ["sp_recent", "sp_playlists", "sp_albums"]
+          and [c.item["title"] for c in l.recent_cards] == ["Faixa"])
+    l.select_tab("sp_playlists")
+    check("a playlist card: square, its owner under the name", [c.item["subtitle"] for c in l.recent_cards] == ["Mu"]
+          and l.recent_cards[0].picture.get_size_request() == (288, 288))
+    l.recent_cards[0].grab_focus()
+    l.press()
+    check("choosing it opens Now playing", l._panel_open())
+
+
+@step(900)
+def m3v():
+    l = L()
+    server = state["soloist"]
+    sent = [m for m in server.received if m["command"] != "get_state"]
+    check("the playlist plays here: Soloist made the active device, then play",
+          [m["command"] for m in sent[:2]] == ["activate", "play"] and sent[1]["uri"] == "spotify:playlist:p")
+    panel = l.sp_panel
+    check("Now playing shows the song, the artist and where it comes from",
+          panel["title"].get_label() == "Song" and panel["artist"].get_label() == "Band"
+          and panel["context"].get_label() == l.t("sp_from", name="Mix")
+          and panel["toggle"].label.get_label() == l.t("sp_pause"))
+    check("the song shows under the Spotify button",
+          next(t for t in l.tiles if t.app["id"] == "htpc-spotify").status.get_label() == l.t("sp_playing", title="Song"))
+    screenshot(l.win, "spotify-now-playing")
+    l.win.get_focus().emit("clicked")   # the focus starts on Pause
+    check("Pause pauses at once", panel["toggle"].label.get_label() == l.t("sp_play"))
+
+
+@step(500)
+def m3w():
+    l = L()
+    from htpc import spotify
+    check("and tells Soloist", "pause" in [m["command"] for m in state["soloist"].received])
+    l.back()
+    check("B closes Now playing", not l._panel_open())
+    spotify.soloist_endpoint, spotify.soloist_installed, spotify.image = state.pop("sp_real")
+    spotify.auth_file().unlink()
+    l.cfg["apps"] = state.pop("apps_before_spotify")
+    l.build_grid()
+    l.tiles[0].grab_focus()
+
+
+@step(300)
 def m4():
     l = L()
     screenshot(l.win, "36-films-page-1")

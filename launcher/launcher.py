@@ -72,6 +72,7 @@ from htpc.i18n import Translator  # noqa: E402
 from background import in_background  # noqa: E402
 from editor import EditorMixin  # noqa: E402
 from home import HOUSE_EVERY, HomeMixin  # noqa: E402
+from music import MusicMixin  # noqa: E402
 from screensaver import ScreensaverMixin  # noqa: E402
 from settings import SettingsMixin  # noqa: E402
 
@@ -469,7 +470,7 @@ class AddTile(Gtk.Button):
 PAD_ICONS = ("xbox", "playstation", "generic")   # a Nintendo pad gets the plain drawing
 
 
-class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
+class Launcher(HomeMixin, MusicMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
     gicon = staticmethod(gicon)  # the editor turns backend icons into GTK icons with it
     svg_icon = staticmethod(svg_icon)
 
@@ -559,6 +560,7 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
         GLib.timeout_add_seconds(1, self._in_front(self._update_gamepads))
         GLib.timeout_add_seconds(1, lambda: self.opening and self._check_opening() or True)
         GLib.timeout_add_seconds(3, self._every_3s)
+        GLib.timeout_add_seconds(5, self._in_front(self.update_now_playing))   # the song under Spotify
         self.start_screensaver_timer()
         GLib.timeout_add(500, self._check_screen_size)
         GLib.timeout_add_seconds(HOUSE_EVERY, self._home_tick)
@@ -1223,6 +1225,7 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
             else:
                 self.opening.pop(app_id, None)
                 tile.show_status("")
+        self.show_spotify_status()
         return False
 
     def _spawn(self, command):
@@ -1254,6 +1257,9 @@ class Launcher(HomeMixin, EditorMixin, SettingsMixin, ScreensaverMixin):
 
     def open_app(self, tile):
         app = tile.app
+        if self.is_spotify_tile(app):   # no window: "Now playing", played by Soloist
+            self.spotify_panel()
+            return
         app_id = app["id"]
         self.wake_pc_for(app)
         # The app's own resolution (or the default) before its window shows up.
