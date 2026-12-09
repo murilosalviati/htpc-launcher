@@ -1,0 +1,14 @@
+[Unit]
+Description=Spotify Soloist: this computer as a Spotify Connect speaker (HTPC)
+After=pipewire.service pipewire-pulse.service
+Wants=htpc-soloist-update.timer
+
+[Service]
+# A fresh build first: Spotify's builds stop working 90 days after they're made.
+ExecStartPre=-%h/.local/share/htpc-launcher/soloist-update.sh
+ExecStart=%h/.local/bin/soloist --device-name HTPC --ws 127.0.0.1:0
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

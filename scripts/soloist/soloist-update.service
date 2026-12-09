@@ -1,0 +1,6 @@
+[Unit]
+Description=Fetch a fresh Spotify Soloist build
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/htpc-launcher/soloist-update.sh --restart

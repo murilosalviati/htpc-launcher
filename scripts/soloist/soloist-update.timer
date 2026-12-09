@@ -1,0 +1,9 @@
+[Unit]
+Description=Fetch a fresh Spotify Soloist build every week
+
+[Timer]
+OnCalendar=Mon *-*-* 05:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
