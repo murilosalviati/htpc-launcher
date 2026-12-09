@@ -241,7 +241,8 @@ class HomeMixin:
         self.day_cards = []
         self.forecast_section.set_visible(False)
 
-        for w in (self.recent_section, self.grid, self.house_section, self.forecast_section):
+        self.music_box = self.music_ribbon()   # Spotify, under the apps (music.py)
+        for w in (self.recent_section, self.grid, self.music_box, self.house_section, self.forecast_section):
             self.content.append(w)
         self.scroller.set_child(self.content)
         viewport = self.scroller.get_child()
@@ -951,6 +952,8 @@ class HomeMixin:
             self.select_tab(focused.tab)
         elif hasattr(focused, "app") and focused.is_ancestor(self.grid):
             self.set_context(self.context_of(focused.app))
+        elif focused.is_ancestor(self.music_box):
+            self.set_context("spotify")   # its playlists in the row above the apps
         in_house = focused.is_ancestor(self.house_section) or focused.is_ancestor(self.forecast_section)
         if in_house:
             self.grid.add_css_class("dimmed")

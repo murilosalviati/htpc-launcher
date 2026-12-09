@@ -20,7 +20,7 @@ A gamepad-driven home screen for a living-room PC running Linux with GNOME on Wa
   - **Jellyfin:** Explore (what's trending this week on TMDB that is in your library, new titles only), Continue (what you stopped halfway, with a progress bar and the time left), Series and Films (the newest on your server).
   - **Steam:** your recently played games, including the ones you stream with Remote Play. Opening Steam can also wake the PC the games stream from, through Home Assistant.
   - **RetroArch:** the games in its history, newest first, with the box art RetroArch downloaded. Opening one starts it straight away with the same core.
-  - **Spotify (optional, Premium):** what you played lately, your playlists and your albums; choosing one plays it on the HTPC through Spotify Soloist, Spotify's own player. The Spotify button opens Now playing: cover, song, previous, play/pause, next and shuffle. See [docs/spotify.md](docs/spotify.md).
+  - **Spotify (optional, Premium):** what you played lately, your playlists and your albums (↑ from Spotify's ribbon under the apps); choosing one plays it on the HTPC through Spotify Soloist, Spotify's own player. The ribbon shows the song with previous, play/pause and next, and opens Now playing. See [docs/spotify.md](docs/spotify.md).
   - LT / RT switch tabs, LB / RB turn the page.
 - **Below the apps:** your lights by room, side by side (with Home Assistant), and the forecast: the next hours, the next days, sunrise and sunset.
 - **Screensaver:** after a few minutes without a press, your films' and series' pictures with a big clock. Any button, or turning a gamepad on, brings the launcher back.

@@ -16,6 +16,7 @@ from htpc import spotify  # noqa: E402
 from background import in_background  # noqa: E402
 
 COVER = 360            # px, the cover in "Now playing"
+MINI_COVER = 72        # px, the cover in the ribbon under the apps
 PANEL_LOOK_EVERY = 2   # seconds between looks at the player while "Now playing" is open
 
 
@@ -45,7 +46,7 @@ class MusicMixin:
         "Now playing" show it."""
         if getattr(self, "sp_asking", False):
             return True
-        if not self._spotify_tiles() and not self._panel_open():
+        if not spotify.soloist_installed():
             return True
         if spotify.soloist_endpoint() is None:
             self._now_arrived(ConnectionError("Soloist is not running"))
@@ -71,9 +72,146 @@ class MusicMixin:
         if self._panel_open():
             self._fill_panel()
 
+    # --- the ribbon under the apps -----------------------------------------------------
+
+    def music_ribbon(self):
+        """Under the apps, while Spotify Soloist is running and paired: the cover,
+        the song and its progress (Ⓐ opens Now playing), and previous, play/pause
+        and next. ↑ from it goes to your playlists, above the apps."""
+        box = Gtk.Box(spacing=14, halign=Gtk.Align.CENTER)
+        box.add_css_class("music-ribbon")
+        main = Gtk.Button()
+        main.add_css_class("music-main")
+        main.set_focus_on_click(False)
+        inside = Gtk.Box(spacing=20)
+        cover = Gtk.Picture(can_shrink=True)
+        cover.set_content_fit(Gtk.ContentFit.COVER)
+        cover.set_size_request(MINI_COVER, MINI_COVER)
+        cover.set_overflow(Gtk.Overflow.HIDDEN)
+        cover.add_css_class("music-cover")
+        icon = Gtk.Image.new_from_gicon(self.svg_icon("music.svg"))
+        icon.set_pixel_size(40)
+        icon.set_size_request(MINI_COVER, MINI_COVER)
+        words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.CENTER, hexpand=True)
+        title = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=48)
+        title.add_css_class("music-title")
+        progress = Gtk.ProgressBar()
+        progress.add_css_class("media-progress")
+        line = Gtk.Box(spacing=14)
+        progress.set_hexpand(True)
+        progress.set_valign(Gtk.Align.CENTER)
+        times = Gtk.Label(xalign=1)
+        times.add_css_class("music-time")
+        line.append(progress)
+        line.append(times)
+        words.append(title)
+        words.append(line)
+        for w in (cover, icon, words):
+            inside.append(w)
+        main.set_child(inside)
+        main.connect("clicked", lambda _b: self.spotify_panel())
+        main.update_property([Gtk.AccessibleProperty.LABEL], ["Spotify"])
+
+        def round_button(name, text, action):
+            b = Gtk.Button()
+            b.add_css_class("top-button")
+            b.add_css_class("music-control")
+            b.set_focus_on_click(False)
+            b.image = Gtk.Image.new_from_gicon(self.svg_icon(name))
+            b.image.set_pixel_size(30)
+            b.set_child(b.image)
+            b.update_property([Gtk.AccessibleProperty.LABEL], [text])
+            b.connect("clicked", lambda _b: action())
+            return b
+
+        previous = round_button("previous.svg", self.t("sp_previous"), lambda: self._control({"command": "skip_prev"}))
+        toggle = round_button("play.svg", self.t("sp_play"), self._toggle)
+        following = round_button("next.svg", self.t("sp_next"), lambda: self._control({"command": "skip_next"}))
+        for w in (main, previous, toggle, following):
+            box.append(w)
+        box.set_visible(False)
+        self.ribbon = dict(main=main, cover=cover, icon=icon, title=title, progress=progress, times=times,
+                           toggle=toggle, buttons=[main, previous, toggle, following], cover_url=None, playing=None)
+        return box
+
+    @property
+    def music_rows(self):
+        box = getattr(self, "music_box", None)
+        return [list(self.ribbon["buttons"])] if box is not None and box.get_visible() else []
+
+    def music_jump(self, focused, dy):
+        """↑ from the ribbon: Spotify's cards above the apps (they're its row);
+        ↓ from those cards: back to the ribbon."""
+        if not self.music_rows or self.media_context != "spotify" or self.overlays:
+            return None
+        if dy < 0 and focused in self.ribbon["buttons"] and self.recent_row:
+            return self.recent_row[0]
+        if dy > 0 and focused in self.recent_cards:
+            return self.ribbon["main"]
+        return None
+
+    def _fill_ribbon(self, state):
+        box = getattr(self, "music_box", None)
+        if box is None:
+            return
+        rb = self.ribbon
+        show = bool(state and state.get("logged_in"))
+        if box.get_visible() != show:
+            if not show and self.win.get_focus() in rb["buttons"]:
+                (self.tiles[0] if self.tiles else self.btn_settings).grab_focus()
+            box.set_visible(show)
+            if hasattr(self, "_relayout"):
+                self._relayout()
+        if not show:
+            return
+        song = bool(state.get("title")) and state["status"] != "idle"
+        if song:
+            paused = self.t("sp_paused_short") + " · " if state["status"] == "paused" else ""
+            rb["title"].set_label(paused + " · ".join(p for p in (state["title"], state["artist"]) if p))
+        else:
+            rb["title"].set_label("Spotify · " + self.t("sp_nothing"))
+        playing = song and state["status"] in ("playing", "buffering")
+        if playing != rb["playing"]:
+            rb["playing"] = playing
+            rb["toggle"].image.set_from_gicon(self.svg_icon("pause.svg" if playing else "play.svg"))
+            rb["toggle"].update_property([Gtk.AccessibleProperty.LABEL],
+                                         [self.t("sp_pause" if playing else "sp_play")])
+        url = state.get("cover") if song else None
+        if url != rb["cover_url"]:
+            rb["cover_url"] = url
+            rb["cover"].set_paintable(self.textures.get(url) if url else None)
+            if url and url not in self.textures:
+                def arrived(data, url=url):
+                    if isinstance(data, Exception):
+                        return
+                    try:
+                        self.textures[url] = Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
+                    except GLib.Error:
+                        return
+                    if self.ribbon["cover_url"] == url:
+                        self.ribbon["cover"].set_paintable(self.textures[url])
+                in_background(lambda: spotify.image(url), arrived)
+        rb["cover"].set_visible(bool(url))
+        rb["icon"].set_visible(not url)
+        self.fill_ribbon_progress()
+
+    def fill_ribbon_progress(self):
+        state, rb = getattr(self, "now_playing", None), getattr(self, "ribbon", None)
+        if rb is None:
+            return True
+        if not state or not state.get("duration_ms") or state["status"] == "idle":
+            rb["progress"].set_fraction(0)
+            rb["times"].set_label("")
+            return True
+        position = self._position(state)
+        rb["progress"].set_fraction(min(1.0, position / state["duration_ms"]))
+        rb["times"].set_label(f"{_clock(position)} / {_clock(state['duration_ms'])}")
+        return True
+
     def show_spotify_status(self):
-        """The song under the Spotify button while it plays (or is paused)."""
+        """The song at the top (and under a Spotify button, if there is one)."""
         state = getattr(self, "now_playing", None)
+        self._fill_ribbon(None if self.editing else state)
         for tile in self._spotify_tiles():
             if self.editing or not state or not state.get("title") or state["status"] == "idle":
                 tile.show_status("")
@@ -120,6 +258,7 @@ class MusicMixin:
                                     position_ms=self._position(state), at=time.time(),
                                     speed=0.0 if playing else 1.0)
             self._fill_panel()
+            self.show_spotify_status()
         self._control({"command": "pause" if playing else "play"})
 
     def _shuffle(self):

@@ -1,24 +1,23 @@
 # Spotify
 
-The Spotify button plays music on the HTPC with **Spotify Soloist**, Spotify's own headless player. Everything is done from the gamepad:
+The launcher plays music on the HTPC with **Spotify Soloist**, Spotify's own headless player. Everything is done from the gamepad:
 
-- above the button: **Recent** (what you played lately), **Playlists** and **Albums**. Ⓐ on a card plays it here;
-- the button itself opens **Now playing**: cover, song, artist, previous / play-pause / next / shuffle. Ⓑ closes it, and the music keeps playing;
-- while something plays, its name shows under the button.
+- a **ribbon under the apps**: the cover, the song, its progress, and previous / play-pause / next. Ⓐ on the song opens **Now playing** (bigger, with shuffle); Ⓑ closes it and the music keeps playing;
+- **↑ from the ribbon**: **Recent** (what you played lately), **Playlists** and **Albums**, in the row above the apps. Ⓐ on a card plays it here; ↓ goes back to the ribbon.
+
+The ribbon shows while Soloist is running and paired.
 
 You can still pick the HTPC from the Spotify app on your phone (it shows up as a speaker called **HTPC**).
 
-You need **Spotify Premium**. The launcher logo is a plain music note; to use another one, choose your own picture in edit mode (Icon).
+You need **Spotify Premium**.
 
 ## Setting it up (once)
 
-1. **Install** Soloist, its service and the button:
+1. **Install** Soloist and its service:
 
    ```sh
    scripts/soloist/install.sh
    ```
-
-   Then add the button: Settings → edit mode → **+ Add** → **Spotify**.
 
 2. **The player's key.** Log in at <https://developer.spotify.com/dashboard/soloist>, generate a Soloist API key, then on the HTPC:
 
@@ -29,7 +28,7 @@ You need **Spotify Premium**. The launcher logo is a plain music note; to use an
 
 3. **Pair it.** On your phone, open Spotify, tap the devices icon and choose **HTPC**. Only the first time.
 
-4. **Your playlists above the button** (optional: without this, choose what to play on the phone). At <https://developer.spotify.com/dashboard>, create an app:
+4. **Your playlists above the apps** (optional: without this, choose what to play on the phone). At <https://developer.spotify.com/dashboard>, create an app:
    - Redirect URI: `http://127.0.0.1:8888/callback` (exactly);
    - API: Web API.
 

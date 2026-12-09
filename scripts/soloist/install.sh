@@ -4,8 +4,7 @@
 # Spotify on the HTPC, from the gamepad:
 #   - Spotify Soloist (Spotify's headless player) as the htpc-soloist user service,
 #     kept on a fresh build by a weekly timer;
-#   - the "Spotify" button for the launcher (htpc-spotify.desktop: add it in edit
-#     mode, + Add);
+#   - (the launcher shows it in a ribbon under the apps while it is paired);
 #   - htpc-spotify, to log in to the Web API once (your playlists above the button).
 # Then, once: soloist setup-api-key (paste the key, Premium), choose HTPC in the
 # Spotify app on the phone, and htpc-spotify login CLIENT_ID.
@@ -28,19 +27,10 @@ cd "$data" && exec python3 -m htpc.spotify "\$@"
 SH
 chmod 755 "$HOME/.local/bin/htpc-spotify"
 
-cat > "$HOME/.local/share/applications/htpc-spotify.desktop" <<DESK
-[Desktop Entry]
-Type=Application
-Name=Spotify
-Comment=Spotify no HTPC, pelo controle (Spotify Soloist)
-Icon=$data/icons/music.svg
-Exec=true
-Categories=AudioVideo;Audio;
-DESK
+# The Spotify button of 2026-12 is now the ribbon under the apps.
+rm -f "$HOME/.local/share/applications/htpc-spotify.desktop"
 
 systemctl --user daemon-reload
 systemctl --user enable htpc-soloist.service htpc-soloist-update.timer
-if systemctl --user is-active --quiet htpc-soloist.service; then
-    systemctl --user restart htpc-soloist.service
-fi
+systemctl --user start htpc-soloist.service || true   # a running one keeps playing
 echo "Spotify: pronto. Falta (uma vez): soloist setup-api-key; escolher HTPC no app do celular; htpc-spotify login CLIENT_ID"

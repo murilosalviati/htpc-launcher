@@ -560,7 +560,9 @@ class Launcher(HomeMixin, MusicMixin, EditorMixin, SettingsMixin, ScreensaverMix
         GLib.timeout_add_seconds(1, self._in_front(self._update_gamepads))
         GLib.timeout_add_seconds(1, lambda: self.opening and self._check_opening() or True)
         GLib.timeout_add_seconds(3, self._every_3s)
-        GLib.timeout_add_seconds(5, self._in_front(self.update_now_playing))   # the song under Spotify
+        GLib.timeout_add_seconds(5, self._in_front(self.update_now_playing))   # the song at the top
+        self.update_now_playing()
+        GLib.timeout_add_seconds(1, self._in_front(self.fill_ribbon_progress))
         self.start_screensaver_timer()
         GLib.timeout_add(500, self._check_screen_size)
         GLib.timeout_add_seconds(HOUSE_EVERY, self._home_tick)
@@ -699,7 +701,7 @@ class Launcher(HomeMixin, MusicMixin, EditorMixin, SettingsMixin, ScreensaverMix
     def rows(self):
         """Top to bottom: settings and the power menu, the media tabs and their row,
         the apps, the house."""
-        return [self.top_buttons, self.tab_row, self.recent_row] + self.tile_rows + self.house_rows
+        return [self.top_buttons, self.tab_row, self.recent_row] + self.tile_rows + self.music_rows + self.house_rows
 
     @property
     def top_buttons(self):
@@ -1441,6 +1443,8 @@ class Launcher(HomeMixin, MusicMixin, EditorMixin, SettingsMixin, ScreensaverMix
         elif dx:
             i, j = pos
             target = rows[i][max(0, min(len(rows[i]) - 1, j + dx))]
+        elif self.music_jump(focused, dy) is not None:   # Spotify's ribbon <-> its playlists
+            target = self.music_jump(focused, dy)
         else:
             i = max(0, min(len(rows) - 1, pos[0] + dy))
             if i == pos[0]:

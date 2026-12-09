@@ -713,3 +713,36 @@ button.forecast-day:focus {
 .now-playing-cover {
   border-radius: 18px;
 }
+
+/* Spotify: the ribbon under the apps (music.py) */
+.music-ribbon {
+  min-width: 1000px;
+}
+button.music-main {
+  min-width: 760px;
+  padding: 12px 28px 12px 12px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 3px solid transparent;
+  box-shadow: none;
+  color: #eef2f8;
+}
+button.music-main:focus {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: #7cb7ff;
+}
+.music-cover {
+  border-radius: 14px;
+}
+.music-title {
+  font-size: 17pt;
+  font-weight: 700;
+}
+.music-time {
+  font-size: 12pt;
+  color: #8f9bb3;
+}
+button.music-control {
+  min-width: 72px;
+  min-height: 72px;
+}

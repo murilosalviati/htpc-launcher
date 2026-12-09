@@ -113,3 +113,6 @@ button.forecast-day { background: rgba(255, 255, 255, 0.7); }
 button.forecast-day:focus { border-color: #2563eb; }
 .forecast-day-name { color: #0f172a; }
 .forecast-temps { color: #1e293b; }
+button.music-main { background: rgba(255, 255, 255, 0.55); color: #1a2233; }
+button.music-main:focus { background: rgba(255, 255, 255, 0.85); border-color: #2563eb; }
+.music-time { color: #5d687c; }

@@ -1997,19 +1997,25 @@ def m3t():
         return json.dumps({"items": []}).encode()
 
     l.spotify_get = get
-    state["apps_before_spotify"] = [dict(a) for a in l.cfg["apps"]]
-    l.cfg["apps"].append({"id": "htpc-spotify", "name": "Spotify", "launch": ["true"]})
-    l.build_grid()
-    next(t for t in l.tiles if t.app["id"] == "htpc-spotify").grab_focus()
+    l.update_now_playing()
     l.update_media(force=True)
 
 
 @step(600)
 def m3u():
     l = L()
+    rb = l.ribbon
+    check("Spotify's ribbon under the apps: the song, its artist, and previous / pause / next",
+          l.music_box.get_visible() and rb["title"].get_label() == "Song · Band"
+          and l.rows.index(rb["buttons"]) == l.rows.index(l.tile_rows[-1]) + 1)
+    rb["main"].grab_focus()
     check("Spotify in focus: recent, playlists and albums",
           [b.tab for b in l.tab_row] == ["sp_recent", "sp_playlists", "sp_albums"]
           and [c.item["title"] for c in l.recent_cards] == ["Faixa"])
+    l.move(0, -1)
+    check("↑ from the ribbon goes to Spotify's cards (over the apps)", l.win.get_focus() is l.recent_cards[0])
+    l.move(0, 1)
+    check("↓ from them comes back to the ribbon", l.win.get_focus() is rb["main"])
     l.select_tab("sp_playlists")
     check("a playlist card: square, its owner under the name", [c.item["subtitle"] for c in l.recent_cards] == ["Mu"]
           and l.recent_cards[0].picture.get_size_request() == (288, 288))
@@ -2030,8 +2036,6 @@ def m3v():
           panel["title"].get_label() == "Song" and panel["artist"].get_label() == "Band"
           and panel["context"].get_label() == l.t("sp_from", name="Mix")
           and panel["toggle"].label.get_label() == l.t("sp_pause"))
-    check("the song shows under the Spotify button",
-          next(t for t in l.tiles if t.app["id"] == "htpc-spotify").status.get_label() == l.t("sp_playing", title="Song"))
     screenshot(l.win, "spotify-now-playing")
     l.win.get_focus().emit("clicked")   # the focus starts on Pause
     check("Pause pauses at once", panel["toggle"].label.get_label() == l.t("sp_play"))
@@ -2044,10 +2048,18 @@ def m3w():
     check("and tells Soloist", "pause" in [m["command"] for m in state["soloist"].received])
     l.back()
     check("B closes Now playing", not l._panel_open())
+    l.ribbon["main"].grab_focus()
+
+
+@step(600)
+def m3x():
+    l = L()
+    from htpc import spotify
+    screenshot(l.win, "spotify-ribbon")
     spotify.soloist_endpoint, spotify.soloist_installed, spotify.image = state.pop("sp_real")
     spotify.auth_file().unlink()
-    l.cfg["apps"] = state.pop("apps_before_spotify")
-    l.build_grid()
+    l._now_arrived(ConnectionError("gone"))
+    check("Spotify gone: no ribbon", not l.music_box.get_visible() and l.music_rows == [])
     l.tiles[0].grab_focus()
 
 
