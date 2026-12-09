@@ -18,6 +18,7 @@ from background import in_background  # noqa: E402
 COVER = 360            # px, the cover in "Now playing"
 MINI_COVER = 72        # px, the cover in the ribbon under the apps
 PANEL_LOOK_EVERY = 2   # seconds between looks at the player while "Now playing" is open
+STOP_GRACE = 8         # s after Stop: a "playing" still on its way doesn't bring the ribbon back
 
 
 def log(*args):
@@ -127,11 +128,12 @@ class MusicMixin:
         previous = round_button("previous.svg", self.t("sp_previous"), lambda: self._control({"command": "skip_prev"}))
         toggle = round_button("play.svg", self.t("sp_play"), self._toggle)
         following = round_button("next.svg", self.t("sp_next"), lambda: self._control({"command": "skip_next"}))
-        for w in (main, previous, toggle, following):
+        stop = round_button("stop.svg", self.t("sp_stop"), self.stop_music)
+        for w in (main, previous, toggle, following, stop):
             box.append(w)
         box.set_visible(False)
         self.ribbon = dict(main=main, cover=cover, icon=icon, title=title, progress=progress, times=times,
-                           toggle=toggle, buttons=[main, previous, toggle, following], cover_url=None, playing=None)
+                           toggle=toggle, buttons=[main, previous, toggle, following, stop], cover_url=None, playing=None)
         return box
 
     @property
@@ -155,7 +157,12 @@ class MusicMixin:
         if box is None:
             return
         rb = self.ribbon
-        show = bool(state and state.get("logged_in"))
+        # Shown while something plays here, or is paused here (the HTPC is still
+        # the active device). Stop pauses and lets go of the device: hidden until
+        # someone picks HTPC in Spotify and plays.
+        show = bool(state and state.get("logged_in")
+                    and (state["status"] in ("playing", "buffering") or state.get("active"))
+                    and time.monotonic() >= getattr(self, "sp_hidden_until", 0))
         if box.get_visible() != show:
             if not show and self.win.get_focus() in rb["buttons"]:
                 (self.tiles[0] if self.tiles else self.btn_settings).grab_focus()
@@ -260,6 +267,16 @@ class MusicMixin:
             self._fill_panel()
             self.show_spotify_status()
         self._control({"command": "pause" if playing else "play"})
+
+    def stop_music(self):
+        """Stop: pause, give up being the active Spotify device, hide the ribbon."""
+        self.sp_hidden_until = time.monotonic() + STOP_GRACE
+        state = getattr(self, "now_playing", None)
+        if state:
+            self.now_playing = dict(state, status="paused", active=False, position_ms=self._position(state),
+                                    at=time.time(), speed=0.0)
+        self.show_spotify_status()
+        self._control({"command": "pause"}, {"command": "deactivate"})
 
     def _shuffle(self):
         state = getattr(self, "now_playing", None) or {}

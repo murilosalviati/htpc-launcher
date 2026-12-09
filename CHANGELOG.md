@@ -4,7 +4,7 @@ The project is in beta: every `0.x` version is a pre-release, and the configurat
 
 ## Unreleased
 
-- **Spotify from the gamepad.** Spotify Soloist, Spotify's own headless player (`scripts/soloist/install.sh`), plays music on the HTPC. A ribbon under the apps shows the song with previous, play/pause and next, and opens Now playing (bigger, with shuffle); ↑ from it, what you played lately, your playlists and your albums. Needs Spotify Premium; see [docs/spotify.md](docs/spotify.md).
+- **Spotify from the gamepad.** Spotify Soloist, Spotify's own headless player (`scripts/soloist/install.sh`), plays music on the HTPC. A ribbon under the apps shows the song with previous, play/pause, next and stop (which hides it until someone plays on the HTPC again), and opens Now playing (bigger, with shuffle); ↑ from it, what you played lately, your playlists and your albums. Needs Spotify Premium; see [docs/spotify.md](docs/spotify.md).
 - **Fixed: the launcher could end up small in a corner** after the TV was turned off or the screen changed: GNOME took full screen away, or kept it at the size of the screen that had gone, and the launcher never asked for it again. It does now; and the power menu has **Restart the launcher**.
 
 ## 0.1.0-beta.15

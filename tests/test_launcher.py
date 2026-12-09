@@ -2056,6 +2056,26 @@ def m3x():
     l = L()
     from htpc import spotify
     screenshot(l.win, "spotify-ribbon")
+    rb = l.ribbon
+    rb["buttons"][-1].grab_focus()
+    l.press()
+    check("Stop hides the ribbon", not l.music_box.get_visible() and l.win.get_focus() not in rb["buttons"])
+    state["stopped_at"] = len(state["soloist"].received)
+
+
+@step(500)
+def m3y():
+    l = L()
+    from htpc import spotify
+    sent = [m["command"] for m in state["soloist"].received if m["command"] != "get_state"]
+    check("and pauses, letting go of the device", sent[-2:] == ["pause", "deactivate"])
+    l._now_arrived(dict(l.now_playing, status="playing", active=True))
+    check("a 'playing' still on its way doesn't bring it back", not l.music_box.get_visible())
+    l.sp_hidden_until = 0
+    l._now_arrived(dict(l.now_playing, status="paused", active=False))
+    check("paused and no longer the device: still hidden", not l.music_box.get_visible())
+    l._now_arrived(dict(l.now_playing, status="playing", active=True))
+    check("someone plays on HTPC again: the ribbon is back", l.music_box.get_visible())
     spotify.soloist_endpoint, spotify.soloist_installed, spotify.image = state.pop("sp_real")
     spotify.auth_file().unlink()
     l._now_arrived(ConnectionError("gone"))

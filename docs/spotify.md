@@ -5,7 +5,7 @@ The launcher plays music on the HTPC with **Spotify Soloist**, Spotify's own hea
 - a **ribbon under the apps**: the cover, the song, its progress, and previous / play-pause / next. Ⓐ on the song opens **Now playing** (bigger, with shuffle); Ⓑ closes it and the music keeps playing;
 - **↑ from the ribbon**: **Recent** (what you played lately), **Playlists** and **Albums**, in the row above the apps. Ⓐ on a card plays it here; ↓ goes back to the ribbon.
 
-The ribbon shows while Soloist is running and paired.
+The ribbon shows while something plays on the HTPC (or is paused there). **Stop** (■, at its right) pauses, lets go of the HTPC as the Spotify device and hides the ribbon, until someone picks HTPC in Spotify and plays again.
 
 You can still pick the HTPC from the Spotify app on your phone (it shows up as a speaker called **HTPC**).
 
