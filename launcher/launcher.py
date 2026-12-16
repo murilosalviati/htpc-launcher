@@ -1089,17 +1089,19 @@ class Launcher(HomeMixin, MusicMixin, EditorMixin, SettingsMixin, ScreensaverMix
                 tip = f"{pad.name}: {pct}%"
             column.set_tooltip_text(tip)
             column.update_property([Gtk.AccessibleProperty.LABEL], [tip])
+            # The bar stays centred under the drawing; a charging pad's bolt sits to its
+            # left. Every row is as tall as the bolt, so all the pads line up.
+            bolt_size = round(size * 0.45)
+            bar.set_valign(Gtk.Align.CENTER)
+            row = Gtk.CenterBox()
+            row.set_size_request(-1, bolt_size)
+            row.set_center_widget(bar)
             if pad.battery is not None and pad.battery.charging:
-                row = Gtk.Box(spacing=3, halign=Gtk.Align.CENTER)
                 bolt = Gtk.Image.new_from_gicon(svg_icon("charging.svg"))
-                bolt.set_pixel_size(round(size * 0.45))
-                bar.set_size_request(size - round(size * 0.45) - 3, 7)
-                bar.set_valign(Gtk.Align.CENTER)
-                row.append(bolt)
-                row.append(bar)
-                column.append(row)
-            else:
-                column.append(bar)
+                bolt.set_pixel_size(bolt_size)
+                bolt.set_margin_end(3)
+                row.set_start_widget(bolt)
+            column.append(row)
             self.pads_box.append(column)
         self.pads_box.set_visible(bool(pads))
         return True
