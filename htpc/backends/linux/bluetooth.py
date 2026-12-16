@@ -281,12 +281,12 @@ class BluezBluetooth(Bluetooth):
             self._call(path, DEVICE, "Connect", timeout=PAIR_TIMEOUT)
         log.info("bluetooth: paired %s", address)
 
-    def disconnect_gamepads(self):
+    def disconnect_gamepads(self, addresses=None):
         """Xbox and PlayStation controllers switch themselves off when the computer
         ends the connection; pressing their home button turns them on again."""
         done = []
         for d in self.devices():
-            if d.connected and d.kind == "gamepad":
+            if d.connected and d.kind == "gamepad" and (addresses is None or d.address.upper() in addresses):
                 try:
                     self._call(d.path, DEVICE, "Disconnect", timeout=CALL_TIMEOUT)
                     done.append(d.name)

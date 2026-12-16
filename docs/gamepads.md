@@ -97,7 +97,11 @@ The gamepad is **trusted**, so after that you just turn it on and it reconnects 
 
 ## Batteries
 
-Wireless gamepads that report their charge get a battery icon in the top bar. You'll also get a notice when one drops to 20% and again at 10%. Gamepads on a cable report no charge, so they get no icon.
+Wireless gamepads that report their charge get a battery icon in the top bar. You'll also get a notice when one drops to 20% and again at 10%. Gamepads on a cable report no charge, so they get no icon. While a gamepad is charging, a bolt shows next to its battery.
+
+## Turning off when idle
+
+A Bluetooth gamepad that nobody touches (no button, stick or trigger) for 15 minutes is disconnected, which switches it off, as a console does. Its home button turns it on again. Change the time with `"gamepad_idle_off_minutes"` in `apps.json`; 0 keeps gamepads on.
 
 ## Jellyfin and other apps
 

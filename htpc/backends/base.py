@@ -192,6 +192,10 @@ class Gamepads(ABC):
         backend can't offer that; then poll() must be called regularly."""
         return None
 
+    def idle_bluetooth(self, seconds):
+        """Addresses of the Bluetooth pads nobody has touched for `seconds`."""
+        return []
+
     def flush(self):
         """Throw away the input that piled up while nobody called poll() (the
         launcher stops reading while an app is in front), so it is not acted on later."""
@@ -392,8 +396,8 @@ class Bluetooth:
         """Remove a paired device."""
         raise RuntimeError("no Bluetooth")
 
-    def disconnect_gamepads(self):
-        """Disconnect every Bluetooth gamepad, which turns it off (it stays paired:
+    def disconnect_gamepads(self, addresses=None):
+        """Disconnect every Bluetooth gamepad (or only those at `addresses`), which turns it off (it stays paired:
         its home button turns it on and it reconnects). Names of the ones disconnected."""
         return []
 

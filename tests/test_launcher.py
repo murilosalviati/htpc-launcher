@@ -543,6 +543,8 @@ def n1():
         out, c = [], l.pads_box.get_first_child()
         while c is not None:
             image, bar = c.get_first_child(), c.get_last_child()
+            if isinstance(bar, Gtk.Box):          # charging: a bolt, then the bar
+                bar = bar.get_last_child()
             out.append((image.get_gicon().get_file().get_basename(), round(bar.get_value()),
                         [k for k in ("wired", "ok", "half", "low", "charging") if bar.has_css_class(k)]))
             c = c.get_next_sibling()

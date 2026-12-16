@@ -1089,7 +1089,17 @@ class Launcher(HomeMixin, MusicMixin, EditorMixin, SettingsMixin, ScreensaverMix
                 tip = f"{pad.name}: {pct}%"
             column.set_tooltip_text(tip)
             column.update_property([Gtk.AccessibleProperty.LABEL], [tip])
-            column.append(bar)
+            if pad.battery is not None and pad.battery.charging:
+                row = Gtk.Box(spacing=3, halign=Gtk.Align.CENTER)
+                bolt = Gtk.Image.new_from_gicon(svg_icon("charging.svg"))
+                bolt.set_pixel_size(round(size * 0.45))
+                bar.set_size_request(size - round(size * 0.45) - 3, 7)
+                bar.set_valign(Gtk.Align.CENTER)
+                row.append(bolt)
+                row.append(bar)
+                column.append(row)
+            else:
+                column.append(bar)
             self.pads_box.append(column)
         self.pads_box.set_visible(bool(pads))
         return True

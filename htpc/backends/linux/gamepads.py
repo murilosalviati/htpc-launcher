@@ -220,6 +220,7 @@ class EvdevGamepads(Gamepads):
         self.xbox_codes = {} # path -> X/Y come swapped (Xbox-style driver)
         self.triggers = {}   # path -> {abs code: "l2" / "r2"}: analog triggers read as buttons
         self.pulled = {}     # (path, abs code) -> the trigger is past half way
+        self.used = {}       # path -> time.monotonic() of the last real input
 
     def available(self):
         return evdev is not None
@@ -327,6 +328,7 @@ class EvdevGamepads(Gamepads):
                 self.ignored.add(path)
             elif is_gamepad(dev):
                 self.devs[path] = dev
+                self.used[path] = time.monotonic()
                 self.virtual[path] = False
                 self.sysfs[path] = os.path.realpath(f"/sys/class/input/{os.path.basename(path)}/device")
                 self.xbox_codes[path] = uses_xbox_codes(path, dev.name)
@@ -343,6 +345,7 @@ class EvdevGamepads(Gamepads):
         self.sysfs.pop(path, None)
         self.xbox_codes.pop(path, None)
         self.triggers.pop(path, None)
+        self.used.pop(path, None)
         for table in (self.hats, self.sticks, self.ranges, self.pulled):
             for key in [k for k in table if k[0] == path]:
                 del table[key]
@@ -353,6 +356,37 @@ class EvdevGamepads(Gamepads):
             except OSError:
                 pass
         events.append(GamepadEvent(path, "disconnected", "", 0))
+
+    def _is_input(self, path, dev, ev):
+        """Is someone using the pad? A button, the d-pad, or a stick or trigger away
+        from rest; a resting stick's jitter doesn't count."""
+        if ev.type == ecodes.EV_KEY:
+            return True
+        if ev.type != ecodes.EV_ABS:
+            return False
+        if ev.code in HATS:
+            return ev.value != 0
+        trigger = ev.code in self.triggers.get(path, {}) or (
+            ev.code in (ecodes.ABS_Z, ecodes.ABS_RZ) and dev.absinfo(ev.code).min == 0
+            and ecodes.ABS_RX in _codes(dev.capabilities()).get(ecodes.EV_ABS, []))
+        if not trigger and ev.code not in (ecodes.ABS_X, ecodes.ABS_Y, ecodes.ABS_RX, ecodes.ABS_RY,
+                                           ecodes.ABS_Z, ecodes.ABS_RZ):
+            return False
+        info = dev.absinfo(ev.code)
+        span = (info.max - info.min) or 1
+        if trigger:
+            return (ev.value - info.min) / span > 0.25
+        return abs(ev.value - (info.max + info.min) / 2) / (span / 2) > STICK_DEAD_ZONE
+
+    def idle_bluetooth(self, seconds):
+        """Addresses of the Bluetooth pads nobody has touched for `seconds`."""
+        now, idle = time.monotonic(), {}
+        for path, dev in self.devs.items():
+            address = str(getattr(dev, "uniq", "") or "").upper()
+            bus = getattr(getattr(dev, "info", None), "bustype", None)
+            if bus == ecodes.BUS_BLUETOOTH and address:
+                idle[address] = idle.get(address, True) and now - self.used.get(path, now) >= seconds
+        return [a for a, quiet in idle.items() if quiet]
 
     def translate(self, path, dev, ev):
         """Raw evdev event -> list of GamepadEvent (empty for events we do not use)."""
@@ -487,6 +521,8 @@ class EvdevGamepads(Gamepads):
             dev = self.devs.get(path)
             try:
                 for ev in dev.read():
+                    if self._is_input(path, dev, ev):
+                        self.used[path] = time.monotonic()
                     events.extend(self.translate(path, dev, ev))
             except BlockingIOError:
                 pass

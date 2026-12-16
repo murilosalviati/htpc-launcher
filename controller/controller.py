@@ -21,6 +21,7 @@ media) comes from the backend for the running OS (htpc.backends).
 import logging
 import os
 import sys
+import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -39,6 +40,25 @@ log = logging.getLogger("htpc-controller")
 
 SLOW_EVERY = 2.0   # seconds between notices / Home Assistant / app-event checks
 EXIT_NEEDS_SETUP = 3   # the unit file does not restart the service on this code
+IDLE_OFF_MINUTES = 15  # "gamepad_idle_off_minutes" in apps.json; 0 never turns them off
+
+
+class IdleOff:
+    """Turns off the Bluetooth gamepads nobody is using, as a console does: they
+    never do it by themselves here."""
+
+    def __init__(self, gamepads, bluetooth, settings=config.load_quietly):
+        self.gamepads, self.bluetooth, self.settings = gamepads, bluetooth, settings
+        self.thread = None
+
+    def tick(self):
+        minutes = self.settings().get("gamepad_idle_off_minutes", IDLE_OFF_MINUTES)
+        if not minutes or (self.thread and self.thread.is_alive()):
+            return
+        idle = self.gamepads.idle_bluetooth(minutes * 60)
+        if idle:   # BlueZ may take seconds: off the loop, so the other pads keep working
+            self.thread = threading.Thread(target=self.bluetooth.disconnect_gamepads, args=(idle,), daemon=True)
+            self.thread.start()
 
 
 def run(backend, poll_timeout=2.0):
@@ -53,6 +73,7 @@ def run(backend, poll_timeout=2.0):
     tv = TvGate(home_assistant.settings, home_assistant.wake)
     tv.start()
     events = AppEvents(backend.window_control(), backend.media(), home_assistant.settings)
+    idle_off = IdleOff(gamepads, backend.bluetooth())
     # The rest reads D-Bus and sysfs: at most every SLOW_EVERY seconds, not on
     # every batch of events.
     slow = Throttle(SLOW_EVERY)
@@ -74,7 +95,7 @@ def run(backend, poll_timeout=2.0):
             log.warning("repeat: %s", e)
         if not slow.ready():
             continue
-        for job in (notifier.tick, home_assistant.tick, events.tick):
+        for job in (notifier.tick, home_assistant.tick, events.tick, idle_off.tick):
             try:
                 job()
             except Exception as e:  # noqa: BLE001 - extras must never stop the shortcuts
